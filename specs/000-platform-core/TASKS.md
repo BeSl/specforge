@@ -7,41 +7,40 @@
 - [x] T-003: Create Go API skeleton
 - [x] T-004: Create worker skeleton
 - [x] T-005: Add Docker Compose for PostgreSQL/Redis/NATS
+- [x] T-006: Make `scripts/test.sh` run Go package tests and frontend checks.
+- [x] T-007: Add local run smoke check for API `/healthz`.
+- [x] T-008: Document required local tools in `docs/operations/LOCAL_RUNBOOK.md`.
 - [x] T-010: Implement stage model
 - [x] T-011: Implement artifact model
 - [x] T-012: Implement stale propagation rules
 - [x] T-050: Add unit tests for stale propagation
+- [x] T-101: Add project domain model.
+- [x] T-102: Add feature domain model.
+- [x] T-103: Add stage state domain model with status, blockers and stale summary.
+- [x] T-104: Add artifact metadata domain model.
+- [x] T-105: Implement in-memory project repository for local development.
+- [x] T-106: Implement `GET /api/v1/projects`.
+- [x] T-107: Implement `POST /api/v1/projects`.
+- [x] T-108: Implement `GET /api/v1/projects/{projectID}`.
+- [x] T-109: Implement `GET /api/v1/projects/{projectID}/features`.
+- [x] T-110: Implement `POST /api/v1/projects/{projectID}/features`.
+- [x] T-111: Implement `GET /api/v1/projects/{projectID}/features/{featureID}/stages`.
+- [x] T-112: Implement `GET /api/v1/projects/{projectID}/features/{featureID}/artifacts`.
+- [x] T-113: Implement `POST /api/v1/projects/{projectID}/features/{featureID}/artifacts/{artifactID}/waive-stale`.
+- [x] T-114: Add API smoke tests for health, projects and stages.
 
 ## Foundation
 
-- [ ] T-006: Make `scripts/test.sh` run Go package tests and frontend checks.
-- [ ] T-007: Add local run smoke check for API `/healthz`.
-- [ ] T-008: Document required local tools in `docs/operations/LOCAL_RUNBOOK.md`.
-
 ## SDD Core
 
-- [ ] T-013: Add stage transition validation
-- [ ] T-014: Add stale waiver model with required reason and actor.
-- [ ] T-015: Add artifact path classification helpers for known SpecForge files.
-- [ ] T-016: Add tests for stage transition validation and artifact path classification.
+- [x] T-013: Add stage transition validation
+- [x] T-014: Add stale waiver model with required reason and actor.
+- [x] T-015: Add artifact path classification helpers for known SpecForge files.
+- [x] T-016: Add tests for stage transition validation and artifact path classification.
 
 ## API
 
 - [ ] T-100: Define API response envelope and error format.
-- [ ] T-101: Add project domain model.
-- [ ] T-102: Add feature domain model.
-- [ ] T-103: Add stage state domain model with status, blockers and stale summary.
-- [ ] T-104: Add artifact metadata domain model.
-- [ ] T-105: Implement in-memory project repository for local development.
-- [ ] T-106: Implement `GET /api/v1/projects`.
-- [ ] T-107: Implement `POST /api/v1/projects`.
-- [ ] T-108: Implement `GET /api/v1/projects/{projectID}`.
-- [ ] T-109: Implement `GET /api/v1/projects/{projectID}/features`.
-- [ ] T-110: Implement `POST /api/v1/projects/{projectID}/features`.
-- [ ] T-111: Implement `GET /api/v1/projects/{projectID}/features/{featureID}/stages`.
-- [ ] T-112: Implement `GET /api/v1/projects/{projectID}/features/{featureID}/artifacts`.
-- [ ] T-113: Implement `POST /api/v1/projects/{projectID}/features/{featureID}/artifacts/{artifactID}/waive-stale`.
-- [ ] T-114: Add API smoke tests for health, projects and stages.
 
 ## UI
 
@@ -114,7 +113,7 @@
 
 ## Tests
 
-- [ ] T-051: Add API smoke tests
+- [x] T-051: Add API smoke tests
 - [ ] T-052: Add frontend component smoke tests
 - [ ] T-053: Add local Git provider integration tests with a temporary repository.
 - [ ] T-054: Add Docker sandbox provider contract tests behind an integration flag.

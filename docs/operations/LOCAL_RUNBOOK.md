@@ -32,3 +32,5 @@ npm run dev
 ```bash
 scripts/test.sh
 ```
+
+The test script runs Go package tests, checks the API `/healthz` endpoint on a local ephemeral port, and runs web build/lint checks when `apps/web/node_modules` is present.

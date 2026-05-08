@@ -1,0 +1,110 @@
+package controlplane
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestProjectsAndFeaturesFlow(t *testing.T) {
+	t.Parallel()
+
+	server := NewServer(NewStore())
+
+	createProjectBody := bytes.NewBufferString(`{"name":"PayFlow API","repositoryUrl":"https://example.com/payflow.git","defaultBranch":"main","projectType":"api"}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/projects", createProjectBody)
+	rec := httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("unexpected status: %d", rec.Code)
+	}
+
+	var project Project
+	if err := json.Unmarshal(rec.Body.Bytes(), &project); err != nil {
+		t.Fatalf("decode project: %v", err)
+	}
+	if project.ID == "" {
+		t.Fatal("project id is empty")
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/projects/"+project.ID+"/features", bytes.NewBufferString(`{"title":"Payment flow","shortName":"payment-flow","problemStatement":"Enable card checkout"}`))
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("unexpected feature status: %d", rec.Code)
+	}
+
+	var feature Feature
+	if err := json.Unmarshal(rec.Body.Bytes(), &feature); err != nil {
+		t.Fatalf("decode feature: %v", err)
+	}
+	if feature.ID == "" || feature.CurrentStage != "research" {
+		t.Fatalf("unexpected feature payload: %+v", feature)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/stages", nil)
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("unexpected stage status: %d", rec.Code)
+	}
+
+	var stageEnvelope struct {
+		Stages []StageState `json:"stages"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &stageEnvelope); err != nil {
+		t.Fatalf("decode stages: %v", err)
+	}
+	if len(stageEnvelope.Stages) != 4 {
+		t.Fatalf("unexpected stage count: %d", len(stageEnvelope.Stages))
+	}
+	if stageEnvelope.Stages[0].Status != "active" {
+		t.Fatalf("unexpected research status: %q", stageEnvelope.Stages[0].Status)
+	}
+}
+
+func TestListArtifactsAndWaiveStale(t *testing.T) {
+	t.Parallel()
+
+	server := NewServer(NewStore())
+	project, err := server.store.CreateProject(CreateProjectRequest{Name: "Demo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	feature, err := server.store.CreateFeature(project.ID, CreateFeatureRequest{Title: "Checkout"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	server.store.mu.Lock()
+	record := server.store.projects[project.ID]
+	featureRecord := record.features[feature.ID]
+	for i := range featureRecord.feature.Artifacts {
+		if featureRecord.feature.Artifacts[i].Path == "research.md" {
+			featureRecord.feature.Artifacts[i].Stale = true
+			featureRecord.feature.Artifacts[i].StaleReason = "research changed"
+		}
+	}
+	record.features[feature.ID] = featureRecord
+	server.store.mu.Unlock()
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/artifacts/art-1/waive-stale", bytes.NewBufferString(`{"actor":"alice","reason":"reviewed"}`))
+	rec := httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("unexpected waive status: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/artifacts", nil)
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("unexpected artifact list status: %d", rec.Code)
+	}
+}
