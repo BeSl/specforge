@@ -1,0 +1,26 @@
+name: specforge
+version: 0.1.0
+description: SpecForge SDD preset for AI-first controlled development
+stages:
+  - research
+  - specification
+  - build_test
+  - release_prep
+templates:
+  research: templates/research-template.md
+  spec: templates/spec-template.md
+  design: templates/design-template.md
+  tasks: templates/tasks-template.md
+  acceptance: templates/acceptance-template.md
+  adr: templates/adr-template.md
+rules:
+  require_research_before_spec: true
+  require_spec_before_build: true
+  require_tests_before_release: true
+  stale_propagation: true
+platforms:
+  web: true
+  api: true
+  android: true
+  ios: false
+  macos: false
