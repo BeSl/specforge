@@ -61,11 +61,11 @@
 
 ## Sandbox
 
-- [ ] T-030: Define SandboxProvider interface
-- [ ] T-031: Implement DockerSandboxProvider stub
-- [ ] T-032: Add sandbox logs streaming API
-- [ ] T-033: Add preview endpoint model
-- [ ] T-034: Add sandbox environment model.
+- [x] T-030: Define SandboxProvider interface
+- [x] T-031: Implement DockerSandboxProvider stub
+- [x] T-032: Add sandbox logs streaming API
+- [x] T-033: Add preview endpoint model
+- [x] T-034: Add sandbox environment model.
 - [ ] T-035: Add sandbox job model for create/start/stop/rebuild/destroy.
 - [ ] T-036: Add worker command execution contract.
 - [ ] T-037: Persist sandbox run evidence as `sandbox-run.md`.

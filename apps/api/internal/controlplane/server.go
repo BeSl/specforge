@@ -10,14 +10,20 @@ import (
 )
 
 type Server struct {
-	store *Store
-	mux   *http.ServeMux
+	store   *Store
+	sandbox *SandboxStore
+	mux     *http.ServeMux
 }
 
-func NewServer(store *Store) *Server {
+func NewServer(store *Store, sandboxStore ...*SandboxStore) *Server {
+	var currentSandbox *SandboxStore
+	if len(sandboxStore) > 0 {
+		currentSandbox = sandboxStore[0]
+	}
 	s := &Server{
-		store: store,
-		mux:   http.NewServeMux(),
+		store:   store,
+		sandbox: currentSandbox,
+		mux:     http.NewServeMux(),
 	}
 	s.routes()
 	return s
@@ -146,6 +152,8 @@ func (s *Server) handleProjectNested(w http.ResponseWriter, r *http.Request) {
 
 	featureID := segments[2]
 	switch segments[3] {
+	case "sandbox":
+		s.handleSandbox(w, r, projectID, featureID, segments[4:])
 	case "stages":
 		if r.Method != http.MethodGet {
 			writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
@@ -190,6 +198,153 @@ func (s *Server) handleProjectNested(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeError(w, http.StatusNotFound, errors.New("not found"))
+	default:
+		writeError(w, http.StatusNotFound, errors.New("not found"))
+	}
+}
+
+func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request, projectID, featureID string, segments []string) {
+	if s.sandbox == nil {
+		writeError(w, http.StatusServiceUnavailable, errors.New("sandbox provider unavailable"))
+		return
+	}
+
+	switch {
+	case len(segments) == 0:
+		switch r.Method {
+		case http.MethodGet:
+			state, ok := s.sandbox.Current(projectID, featureID)
+			if !ok {
+				writeError(w, http.StatusNotFound, errors.New("sandbox not found"))
+				return
+			}
+			writeJSON(w, http.StatusOK, state)
+		case http.MethodPost:
+			var req CreateSandboxRequest
+			if err := decodeJSON(r, &req); err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			branch := strings.TrimSpace(req.Branch)
+			if branch == "" {
+				feature, ok := s.store.GetFeature(projectID, featureID)
+				if !ok {
+					writeError(w, http.StatusNotFound, errors.New("feature not found"))
+					return
+				}
+				branch = feature.Branch
+			}
+			state, err := s.sandbox.Create(projectID, featureID, branch)
+			if err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			writeJSON(w, http.StatusCreated, state)
+		default:
+			writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+		}
+	case len(segments) == 1:
+		switch segments[0] {
+		case "start":
+			if r.Method != http.MethodPost {
+				writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+				return
+			}
+			if err := s.sandbox.Start(projectID, featureID); err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			state, ok := s.sandbox.Current(projectID, featureID)
+			if !ok {
+				writeError(w, http.StatusInternalServerError, errors.New("sandbox not found after start"))
+				return
+			}
+			writeJSON(w, http.StatusOK, state)
+		case "stop":
+			if r.Method != http.MethodPost {
+				writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+				return
+			}
+			if err := s.sandbox.Stop(projectID, featureID); err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			state, ok := s.sandbox.Current(projectID, featureID)
+			if !ok {
+				writeError(w, http.StatusInternalServerError, errors.New("sandbox not found after stop"))
+				return
+			}
+			writeJSON(w, http.StatusOK, state)
+		case "rebuild":
+			if r.Method != http.MethodPost {
+				writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+				return
+			}
+			if err := s.sandbox.Rebuild(projectID, featureID); err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			state, ok := s.sandbox.Current(projectID, featureID)
+			if !ok {
+				writeError(w, http.StatusInternalServerError, errors.New("sandbox not found after rebuild"))
+				return
+			}
+			writeJSON(w, http.StatusOK, state)
+		case "destroy":
+			if r.Method != http.MethodPost {
+				writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+				return
+			}
+			if err := s.sandbox.Destroy(projectID, featureID); err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		case "logs":
+			if r.Method != http.MethodGet {
+				writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+				return
+			}
+			logs, err := s.sandbox.Logs(projectID, featureID)
+			if err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]any{"logs": logs})
+		case "previews":
+			if r.Method != http.MethodGet {
+				writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+				return
+			}
+			state, ok := s.sandbox.Current(projectID, featureID)
+			if !ok {
+				writeError(w, http.StatusNotFound, errors.New("sandbox not found"))
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]any{"previewUrls": state.PreviewURLs})
+		case "run-command":
+			if r.Method != http.MethodPost {
+				writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+				return
+			}
+			var req SandboxActionRequest
+			if err := decodeJSON(r, &req); err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			if err := s.sandbox.RunCommand(projectID, featureID, req.Command); err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			state, ok := s.sandbox.Current(projectID, featureID)
+			if !ok {
+				writeError(w, http.StatusInternalServerError, errors.New("sandbox not found after command"))
+				return
+			}
+			writeJSON(w, http.StatusOK, state)
+		default:
+			writeError(w, http.StatusNotFound, errors.New("not found"))
+		}
 	default:
 		writeError(w, http.StatusNotFound, errors.New("not found"))
 	}

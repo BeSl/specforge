@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/specforge/specforge/apps/api/internal/controlplane"
+	"github.com/specforge/specforge/apps/api/internal/sandbox"
 )
 
 func main() {
@@ -14,7 +15,8 @@ func main() {
 		port = "8080"
 	}
 
-	server := controlplane.NewServer(controlplane.NewStore())
+	sandboxStore := controlplane.NewSandboxStore(sandbox.NewDockerSandboxProvider())
+	server := controlplane.NewServer(controlplane.NewStore(), sandboxStore)
 
 	log.Printf("specforge-api listening on :%s", port)
 	log.Fatal(http.ListenAndServe(":"+port, server))

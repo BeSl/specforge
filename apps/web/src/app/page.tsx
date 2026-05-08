@@ -30,6 +30,36 @@ type Artifact = {
   updatedAt: string;
 };
 
+type SandboxPreviewUrl = {
+  name: string;
+  url: string;
+};
+
+type SandboxResourceUsage = {
+  cpuPercent: number;
+  memoryMb: number;
+  diskMb: number;
+};
+
+type SandboxLog = {
+  timestamp: string;
+  stream: string;
+  message: string;
+};
+
+type SandboxState = {
+  id: string;
+  projectId: string;
+  featureId: string;
+  branch: string;
+  status: string;
+  provider: string;
+  previewUrls: SandboxPreviewUrl[];
+  resourceUsage: SandboxResourceUsage;
+  createdAt: string;
+  updatedAt: string;
+};
+
 type StageState = {
   id: string;
   name: string;
@@ -113,6 +143,12 @@ function statusTone(status: string) {
       return "bg-emerald-100 text-emerald-800";
     case "active":
       return "bg-blue-100 text-blue-800";
+    case "running":
+      return "bg-emerald-100 text-emerald-800";
+    case "starting":
+      return "bg-amber-100 text-amber-800";
+    case "stopped":
+      return "bg-slate-100 text-slate-700";
     case "stale":
       return "bg-amber-100 text-amber-800";
     case "blocked":
@@ -147,6 +183,35 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+async function apiFetchOptional<T>(path: string, init?: RequestInit): Promise<T | null> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+  });
+
+  if (response.status === 404 || response.status === 204) {
+    return null;
+  }
+
+  if (!response.ok) {
+    let message = `${response.status} ${response.statusText}`;
+    try {
+      const body = (await response.json()) as { error?: { message?: string } };
+      if (body?.error?.message) {
+        message = body.error.message;
+      }
+    } catch {
+      // Keep the generic message when the body is not JSON.
+    }
+    throw new Error(message);
+  }
+
+  return (await response.json()) as T;
+}
+
 export default function Home() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
@@ -155,8 +220,12 @@ export default function Home() {
   const [selectedFeatureId, setSelectedFeatureId] = useState<string | null>(null);
   const [projectForm, setProjectForm] = useState<CreateProjectForm>(initialProjectForm);
   const [featureForm, setFeatureForm] = useState<CreateFeatureForm>(initialFeatureForm);
+  const [sandbox, setSandbox] = useState<SandboxState | null>(null);
+  const [sandboxLogs, setSandboxLogs] = useState<SandboxLog[]>([]);
+  const [sandboxCommand, setSandboxCommand] = useState("npm test");
   const [isLoadingProjects, setIsLoadingProjects] = useState(true);
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(false);
+  const [isLoadingSandbox, setIsLoadingSandbox] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -240,6 +309,53 @@ export default function Home() {
     };
   }, [selectedProjectId]);
 
+  async function refreshSandbox(projectId: string, featureId: string) {
+    const [currentSandbox, logsResult] = await Promise.all([
+      apiFetchOptional<SandboxState>(`/api/v1/projects/${projectId}/features/${featureId}/sandbox`),
+      apiFetchOptional<{ logs: SandboxLog[] }>(`/api/v1/projects/${projectId}/features/${featureId}/sandbox/logs`),
+    ]);
+    setSandbox(currentSandbox);
+    setSandboxLogs(logsResult?.logs ?? []);
+  }
+
+  useEffect(() => {
+    if (!selectedProjectId || !selectedFeature?.id) {
+      setSandbox(null);
+      setSandboxLogs([]);
+      return;
+    }
+
+    let ignore = false;
+    async function loadSandbox() {
+      setIsLoadingSandbox(true);
+      setError(null);
+      try {
+        const [currentSandbox, logsResult] = await Promise.all([
+          apiFetchOptional<SandboxState>(`/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox`),
+          apiFetchOptional<{ logs: SandboxLog[] }>(`/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox/logs`),
+        ]);
+        if (ignore) {
+          return;
+        }
+        setSandbox(currentSandbox);
+        setSandboxLogs(logsResult?.logs ?? []);
+      } catch (err) {
+        if (!ignore) {
+          setError(err instanceof Error ? err.message : "Failed to load sandbox state");
+        }
+      } finally {
+        if (!ignore) {
+          setIsLoadingSandbox(false);
+        }
+      }
+    }
+
+    void loadSandbox();
+    return () => {
+      ignore = true;
+    };
+  }, [selectedProjectId, selectedFeature?.id]);
+
   async function handleCreateProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -279,8 +395,112 @@ export default function Home() {
       setSelectedProject(project);
       setFeatures(refreshed.features ?? []);
       setSelectedFeatureId(createdFeature.id);
+      setSandbox(null);
+      setSandboxLogs([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create feature");
+    }
+  }
+
+  async function handleCreateSandbox() {
+    if (!selectedProjectId || !selectedFeature?.id) {
+      setError("Select a feature before creating a sandbox");
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    setIsLoadingSandbox(true);
+    try {
+      const created = await apiFetch<SandboxState>(
+        `/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox`,
+        {
+          method: "POST",
+          body: JSON.stringify({ branch: selectedFeature.branch }),
+        }
+      );
+      setSandbox(created);
+      setNotice(`Created sandbox ${created.id}`);
+      await refreshSandbox(selectedProjectId, selectedFeature.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create sandbox");
+    } finally {
+      setIsLoadingSandbox(false);
+    }
+  }
+
+  async function handleSandboxAction(path: "start" | "stop" | "rebuild") {
+    if (!selectedProjectId || !selectedFeature?.id) {
+      setError("Select a feature before managing the sandbox");
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    setIsLoadingSandbox(true);
+    try {
+      const nextState = await apiFetch<SandboxState>(
+        `/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox/${path}`,
+        {
+          method: "POST",
+        }
+      );
+      setSandbox(nextState);
+      setNotice(
+        path === "start" ? "Sandbox started" : path === "stop" ? "Sandbox stopped" : "Sandbox rebuilt"
+      );
+      await refreshSandbox(selectedProjectId, selectedFeature.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `Failed to ${path} sandbox`);
+    } finally {
+      setIsLoadingSandbox(false);
+    }
+  }
+
+  async function handleDestroySandbox() {
+    if (!selectedProjectId || !selectedFeature?.id) {
+      setError("Select a feature before managing the sandbox");
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    setIsLoadingSandbox(true);
+    try {
+      await apiFetchOptional<null>(`/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox/destroy`, {
+        method: "POST",
+      });
+      setSandbox(null);
+      setSandboxLogs([]);
+      setNotice("Sandbox destroyed");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to destroy sandbox");
+    } finally {
+      setIsLoadingSandbox(false);
+    }
+  }
+
+  async function handleRunCommand(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedProjectId || !selectedFeature?.id) {
+      setError("Select a feature before running a sandbox command");
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    setIsLoadingSandbox(true);
+    try {
+      const nextState = await apiFetch<SandboxState>(
+        `/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox/run-command`,
+        {
+          method: "POST",
+          body: JSON.stringify({ command: sandboxCommand }),
+        }
+      );
+      setSandbox(nextState);
+      setNotice(`Ran command: ${sandboxCommand}`);
+      await refreshSandbox(selectedProjectId, selectedFeature.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to run sandbox command");
+    } finally {
+      setIsLoadingSandbox(false);
     }
   }
 
@@ -534,21 +754,110 @@ export default function Home() {
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div className="text-sm font-semibold text-slate-900">Sandbox Panel</div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusTone(selectedFeature?.stages.find((stage) => stage.id === "build_test")?.status ?? "not started")}`}>
-                    {selectedFeature?.stages.find((stage) => stage.id === "build_test")?.status ?? "not started"}
+                  <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusTone(sandbox?.status ?? "not started")}`}>
+                    {sandbox?.status ?? "not created"}
                   </span>
                 </div>
                 <div className="mt-4 space-y-2 text-sm text-slate-600">
-                  <div>Runtime: {selectedProject ? "Docker" : "n/a"}</div>
-                  <div>Preview: {selectedFeature ? "derived from API data" : "n/a"}</div>
+                  <div>Runtime: {sandbox?.provider ?? "Docker"}</div>
+                  <div>Branch: {sandbox?.branch ?? currentBranch}</div>
+                  <div>
+                    Resource usage:{" "}
+                    {sandbox
+                      ? `${sandbox.resourceUsage.cpuPercent}% CPU · ${sandbox.resourceUsage.memoryMb} MB RAM · ${sandbox.resourceUsage.diskMb} MB disk`
+                      : "n/a"}
+                  </div>
                   <div>Artifacts: {selectedFeature?.artifacts.length ?? 0}</div>
-                  <div>Stale items: {selectedFeature?.stages.reduce((total, stage) => total + stage.staleCount, 0) ?? 0}</div>
                 </div>
-                <pre className="mt-5 overflow-hidden rounded-xl bg-slate-950 p-4 text-xs leading-5 text-emerald-300">
-{selectedFeature ? `$ ${selectedFeature.branch}
-${selectedFeature.currentStage} stage is ${selectedFeature.status}
-${selectedFeature.artifacts.length} tracked artifacts` : "$ select a project to inspect its sandbox state"}
-                </pre>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCreateSandbox}
+                    disabled={!selectedFeature || isLoadingSandbox}
+                    className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-medium text-white disabled:cursor-not-allowed disabled:bg-slate-400"
+                  >
+                    Create Sandbox
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSandboxAction("start")}
+                    disabled={!sandbox || isLoadingSandbox}
+                    className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Start
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSandboxAction("stop")}
+                    disabled={!sandbox || isLoadingSandbox}
+                    className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Stop
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSandboxAction("rebuild")}
+                    disabled={!sandbox || isLoadingSandbox}
+                    className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Rebuild
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDestroySandbox}
+                    disabled={!sandbox || isLoadingSandbox}
+                    className="rounded-xl border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Destroy
+                  </button>
+                </div>
+                <form className="mt-4 flex gap-2" onSubmit={handleRunCommand}>
+                  <input
+                    value={sandboxCommand}
+                    onChange={(event) => setSandboxCommand(event.target.value)}
+                    placeholder="Run command"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!sandbox || isLoadingSandbox}
+                    className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-medium text-white disabled:cursor-not-allowed disabled:bg-slate-400"
+                  >
+                    Run
+                  </button>
+                </form>
+                <div className="mt-4 space-y-3">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Preview URLs</div>
+                    <div className="mt-2 space-y-1 text-sm text-slate-600">
+                      {sandbox?.previewUrls.length ? (
+                        sandbox.previewUrls.map((preview) => (
+                          <a key={preview.url} href={preview.url} target="_blank" rel="noreferrer" className="block rounded-xl border border-slate-200 px-3 py-2 hover:border-slate-400">
+                            <div className="font-medium text-slate-900">{preview.name}</div>
+                            <div className="text-xs text-slate-500">{preview.url}</div>
+                          </a>
+                        ))
+                      ) : (
+                        <div className="rounded-xl border border-dashed border-slate-300 p-4 text-slate-500">No preview URLs yet.</div>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Logs</div>
+                    <div className="mt-2 max-h-40 space-y-2 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                      {sandboxLogs.length > 0 ? (
+                        sandboxLogs.map((log, index) => (
+                          <div key={`${log.timestamp}-${index}`} className="flex gap-2">
+                            <span className="shrink-0 font-medium text-slate-500">{log.stream}</span>
+                            <span className="min-w-0 flex-1">{log.message}</span>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-slate-500">No sandbox logs yet.</div>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

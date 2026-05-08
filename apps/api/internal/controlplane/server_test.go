@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/specforge/specforge/apps/api/internal/sandbox"
 )
 
 func TestProjectsAndFeaturesFlow(t *testing.T) {
@@ -124,5 +126,65 @@ func TestOptionsSetsCorsHeaders(t *testing.T) {
 	}
 	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "http://localhost:3000" {
 		t.Fatalf("unexpected allow origin: %q", got)
+	}
+}
+
+func TestSandboxLifecycle(t *testing.T) {
+	t.Parallel()
+
+	server := NewServer(NewStore(), NewSandboxStore(sandbox.NewDockerSandboxProvider()))
+	project, err := server.store.CreateProject(CreateProjectRequest{Name: "Demo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	feature, err := server.store.CreateFeature(project.ID, CreateFeatureRequest{Title: "Checkout"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/sandbox", bytes.NewBufferString(`{"branch":""}`))
+	rec := httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("unexpected create status: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	var sandboxState SandboxState
+	if err := json.Unmarshal(rec.Body.Bytes(), &sandboxState); err != nil {
+		t.Fatalf("decode sandbox: %v", err)
+	}
+	if sandboxState.Status != sandbox.StatusStopped {
+		t.Fatalf("unexpected initial status: %q", sandboxState.Status)
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/sandbox/start", nil)
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("unexpected start status: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/sandbox/logs", nil)
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("unexpected logs status: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	var logsEnvelope struct {
+		Logs []sandbox.LogEntry `json:"logs"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &logsEnvelope); err != nil {
+		t.Fatalf("decode logs: %v", err)
+	}
+	if len(logsEnvelope.Logs) == 0 {
+		t.Fatal("expected sandbox logs")
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/sandbox/previews", nil)
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("unexpected previews status: %d body=%s", rec.Code, rec.Body.String())
 	}
 }
