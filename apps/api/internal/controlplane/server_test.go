@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/specforge/specforge/apps/api/internal/sandbox"
+	sandboxproviders "github.com/specforge/specforge/packages/sandbox-providers"
 )
 
 func TestProjectsAndFeaturesFlow(t *testing.T) {
@@ -186,5 +187,75 @@ func TestSandboxLifecycle(t *testing.T) {
 	server.Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("unexpected previews status: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/sandbox/jobs", nil)
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("unexpected jobs status: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/sandbox/evidence", nil)
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("unexpected evidence status: %d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestSandboxTestCommandUsesPreset(t *testing.T) {
+	t.Parallel()
+
+	server := NewServer(NewStore(), NewSandboxStore(sandbox.NewDockerSandboxProvider()))
+	project, err := server.store.CreateProject(CreateProjectRequest{Name: "Demo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	feature, err := server.store.CreateFeature(project.ID, CreateFeatureRequest{Title: "Checkout"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/sandbox", bytes.NewBufferString(`{"branch":"specforge/feat-1-checkout"}`))
+	rec := httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("unexpected create status: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/sandbox/test", bytes.NewBufferString(`{"presetId":"android-test"}`))
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("unexpected test status: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	var state SandboxState
+	if err := json.Unmarshal(rec.Body.Bytes(), &state); err != nil {
+		t.Fatalf("decode state: %v", err)
+	}
+	if len(state.Evidence) == 0 {
+		t.Fatal("expected evidence after test command")
+	}
+	if state.Evidence[0].Path != "test-report.md" {
+		t.Fatalf("unexpected evidence path: %q", state.Evidence[0].Path)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/sandbox/presets", nil)
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("unexpected presets status: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	var presetsEnvelope struct {
+		Presets []sandboxproviders.CommandPreset `json:"presets"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &presetsEnvelope); err != nil {
+		t.Fatalf("decode presets: %v", err)
+	}
+	if len(presetsEnvelope.Presets) == 0 {
+		t.Fatal("expected command presets")
 	}
 }

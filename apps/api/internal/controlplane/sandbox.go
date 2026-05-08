@@ -6,19 +6,22 @@ import (
 	"time"
 
 	"github.com/specforge/specforge/apps/api/internal/sandbox"
+	sandboxproviders "github.com/specforge/specforge/packages/sandbox-providers"
 )
 
 type SandboxState struct {
-	ID            string                    `json:"id"`
-	ProjectID     string                    `json:"projectId"`
-	FeatureID     string                    `json:"featureId"`
-	Branch        string                    `json:"branch"`
-	Status        sandbox.EnvironmentStatus `json:"status"`
-	Provider      string                    `json:"provider"`
-	PreviewURLs   []sandbox.PreviewURL      `json:"previewUrls"`
-	ResourceUsage sandbox.ResourceUsage     `json:"resourceUsage"`
-	CreatedAt     time.Time                 `json:"createdAt"`
-	UpdatedAt     time.Time                 `json:"updatedAt"`
+	ID            string                          `json:"id"`
+	ProjectID     string                          `json:"projectId"`
+	FeatureID     string                          `json:"featureId"`
+	Branch        string                          `json:"branch"`
+	Status        sandbox.EnvironmentStatus       `json:"status"`
+	Provider      string                          `json:"provider"`
+	PreviewURLs   []sandbox.PreviewURL            `json:"previewUrls"`
+	ResourceUsage sandbox.ResourceUsage           `json:"resourceUsage"`
+	Jobs          []sandboxproviders.Job          `json:"jobs"`
+	Evidence      []sandboxproviders.EvidenceFile `json:"evidence"`
+	CreatedAt     time.Time                       `json:"createdAt"`
+	UpdatedAt     time.Time                       `json:"updatedAt"`
 }
 
 type CreateSandboxRequest struct {
@@ -27,6 +30,11 @@ type CreateSandboxRequest struct {
 
 type SandboxActionRequest struct {
 	Command string `json:"command,omitempty"`
+}
+
+type SandboxTestRequest struct {
+	PresetID string `json:"presetId,omitempty"`
+	Command  string `json:"command,omitempty"`
 }
 
 type SandboxStore struct {
@@ -51,7 +59,14 @@ func (s *SandboxStore) Create(projectID, featureID, branch string) (SandboxState
 	s.mu.Lock()
 	s.envs[s.key(projectID, featureID)] = &state
 	s.mu.Unlock()
-	return state, nil
+	if err := s.refresh(projectID, featureID); err != nil {
+		return SandboxState{}, err
+	}
+	current, ok := s.Current(projectID, featureID)
+	if !ok {
+		return SandboxState{}, fmt.Errorf("sandbox state not found")
+	}
+	return current, nil
 }
 
 func (s *SandboxStore) Current(projectID, featureID string) (SandboxState, bool) {
@@ -134,6 +149,22 @@ func (s *SandboxStore) Logs(projectID, featureID string) ([]sandbox.LogEntry, er
 	return s.provider.StreamLogs(env.ID)
 }
 
+func (s *SandboxStore) Jobs(projectID, featureID string) ([]sandboxproviders.Job, error) {
+	env, err := s.require(projectID, featureID)
+	if err != nil {
+		return nil, fmt.Errorf("no sandbox environment")
+	}
+	return s.provider.ListJobs(env.ID)
+}
+
+func (s *SandboxStore) Evidence(projectID, featureID string) ([]sandboxproviders.EvidenceFile, error) {
+	env, err := s.require(projectID, featureID)
+	if err != nil {
+		return nil, fmt.Errorf("no sandbox environment")
+	}
+	return s.provider.ListEvidence(env.ID)
+}
+
 func (s *SandboxStore) refresh(projectID, featureID string) error {
 	env, err := s.require(projectID, featureID)
 	if err != nil {
@@ -151,6 +182,14 @@ func (s *SandboxStore) refresh(projectID, featureID string) error {
 	if err != nil {
 		return err
 	}
+	jobs, err := s.provider.ListJobs(env.ID)
+	if err != nil {
+		return err
+	}
+	evidence, err := s.provider.ListEvidence(env.ID)
+	if err != nil {
+		return err
+	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -160,6 +199,8 @@ func (s *SandboxStore) refresh(projectID, featureID string) error {
 	}
 	current.PreviewURLs = previewURLs
 	current.ResourceUsage = usage
+	current.Jobs = jobs
+	current.Evidence = evidence
 	if len(logs) > 0 {
 		current.UpdatedAt = logs[len(logs)-1].Timestamp
 	}
@@ -200,6 +241,8 @@ func sandboxStateFromEnvironment(env *sandbox.Environment) SandboxState {
 		Provider:      env.Provider,
 		PreviewURLs:   append([]sandbox.PreviewURL(nil), env.PreviewURLs...),
 		ResourceUsage: env.ResourceUsage,
+		Jobs:          nil,
+		Evidence:      nil,
 		CreatedAt:     env.CreatedAt,
 		UpdatedAt:     env.UpdatedAt,
 	}

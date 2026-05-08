@@ -66,11 +66,11 @@
 - [x] T-032: Add sandbox logs streaming API
 - [x] T-033: Add preview endpoint model
 - [x] T-034: Add sandbox environment model.
-- [ ] T-035: Add sandbox job model for create/start/stop/rebuild/destroy.
-- [ ] T-036: Add worker command execution contract.
-- [ ] T-037: Persist sandbox run evidence as `sandbox-run.md`.
-- [ ] T-038: Persist test command evidence as `test-report.md`.
-- [ ] T-039: Add Android build/test command presets.
+- [x] T-035: Add sandbox job model for create/start/stop/rebuild/destroy.
+- [x] T-036: Add worker command execution contract.
+- [x] T-037: Persist sandbox run evidence as `sandbox-run.md`.
+- [x] T-038: Persist test command evidence as `test-report.md`.
+- [x] T-039: Add Android build/test command presets.
 
 ## Git
 

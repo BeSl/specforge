@@ -13,6 +13,10 @@ if [ -f packages/sdd-core/go.mod ]; then
   (cd packages/sdd-core && go test ./...)
 fi
 
+if [ -f packages/sandbox-providers/go.mod ]; then
+  (cd packages/sandbox-providers && go test ./...)
+fi
+
 if [ -f apps/web/package.json ] && [ -d apps/web/node_modules ]; then
   (cd apps/web && npm run build)
   (cd apps/web && npm run lint)

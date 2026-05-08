@@ -47,6 +47,38 @@ type SandboxLog = {
   message: string;
 };
 
+type SandboxEvidence = {
+  path: string;
+  content: string;
+  createdAt: string;
+};
+
+type SandboxJob = {
+  id: string;
+  kind: string;
+  status: string;
+  projectId: string;
+  featureId: string;
+  environmentId: string;
+  branch: string;
+  command?: string;
+  presetId?: string;
+  message?: string;
+  error?: string;
+  evidence: SandboxEvidence[];
+  createdAt: string;
+  startedAt: string;
+  finishedAt: string;
+};
+
+type CommandPreset = {
+  id: string;
+  name: string;
+  command: string;
+  platform: string;
+  description: string;
+};
+
 type SandboxState = {
   id: string;
   projectId: string;
@@ -56,6 +88,8 @@ type SandboxState = {
   provider: string;
   previewUrls: SandboxPreviewUrl[];
   resourceUsage: SandboxResourceUsage;
+  jobs: SandboxJob[];
+  evidence: SandboxEvidence[];
   createdAt: string;
   updatedAt: string;
 };
@@ -222,6 +256,7 @@ export default function Home() {
   const [featureForm, setFeatureForm] = useState<CreateFeatureForm>(initialFeatureForm);
   const [sandbox, setSandbox] = useState<SandboxState | null>(null);
   const [sandboxLogs, setSandboxLogs] = useState<SandboxLog[]>([]);
+  const [sandboxPresets, setSandboxPresets] = useState<CommandPreset[]>([]);
   const [sandboxCommand, setSandboxCommand] = useState("npm test");
   const [isLoadingProjects, setIsLoadingProjects] = useState(true);
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(false);
@@ -310,18 +345,21 @@ export default function Home() {
   }, [selectedProjectId]);
 
   async function refreshSandbox(projectId: string, featureId: string) {
-    const [currentSandbox, logsResult] = await Promise.all([
+    const [currentSandbox, logsResult, presetsResult] = await Promise.all([
       apiFetchOptional<SandboxState>(`/api/v1/projects/${projectId}/features/${featureId}/sandbox`),
       apiFetchOptional<{ logs: SandboxLog[] }>(`/api/v1/projects/${projectId}/features/${featureId}/sandbox/logs`),
+      apiFetchOptional<{ presets: CommandPreset[] }>(`/api/v1/projects/${projectId}/features/${featureId}/sandbox/presets`),
     ]);
     setSandbox(currentSandbox);
     setSandboxLogs(logsResult?.logs ?? []);
+    setSandboxPresets(presetsResult?.presets ?? []);
   }
 
   useEffect(() => {
     if (!selectedProjectId || !selectedFeature?.id) {
       setSandbox(null);
       setSandboxLogs([]);
+      setSandboxPresets([]);
       return;
     }
 
@@ -330,15 +368,17 @@ export default function Home() {
       setIsLoadingSandbox(true);
       setError(null);
       try {
-        const [currentSandbox, logsResult] = await Promise.all([
+        const [currentSandbox, logsResult, presetsResult] = await Promise.all([
           apiFetchOptional<SandboxState>(`/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox`),
           apiFetchOptional<{ logs: SandboxLog[] }>(`/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox/logs`),
+          apiFetchOptional<{ presets: CommandPreset[] }>(`/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox/presets`),
         ]);
         if (ignore) {
           return;
         }
         setSandbox(currentSandbox);
         setSandboxLogs(logsResult?.logs ?? []);
+        setSandboxPresets(presetsResult?.presets ?? []);
       } catch (err) {
         if (!ignore) {
           setError(err instanceof Error ? err.message : "Failed to load sandbox state");
@@ -397,6 +437,7 @@ export default function Home() {
       setSelectedFeatureId(createdFeature.id);
       setSandbox(null);
       setSandboxLogs([]);
+      setSandboxPresets([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create feature");
     }
@@ -499,6 +540,36 @@ export default function Home() {
       await refreshSandbox(selectedProjectId, selectedFeature.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to run sandbox command");
+    } finally {
+      setIsLoadingSandbox(false);
+    }
+  }
+
+  async function handleRunTest() {
+    if (!selectedProjectId || !selectedFeature?.id) {
+      setError("Select a feature before running tests");
+      return;
+    }
+    const preset = sandboxPresets.find((item) => item.platform === "web" && item.id.includes("test")) ?? sandboxPresets.find((item) => item.id.includes("test"));
+    setError(null);
+    setNotice(null);
+    setIsLoadingSandbox(true);
+    try {
+      const nextState = await apiFetch<SandboxState>(
+        `/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox/test`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            presetId: preset?.id ?? "",
+            command: preset?.command ?? "npm test",
+          }),
+        }
+      );
+      setSandbox(nextState);
+      setNotice(`Ran tests with ${preset?.name ?? "default preset"}`);
+      await refreshSandbox(selectedProjectId, selectedFeature.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to run tests");
     } finally {
       setIsLoadingSandbox(false);
     }
@@ -768,6 +839,8 @@ export default function Home() {
                       : "n/a"}
                   </div>
                   <div>Artifacts: {selectedFeature?.artifacts.length ?? 0}</div>
+                  <div>Jobs: {sandbox?.jobs.length ?? 0}</div>
+                  <div>Evidence files: {sandbox?.evidence.length ?? 0}</div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
@@ -801,6 +874,14 @@ export default function Home() {
                     className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Rebuild
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRunTest}
+                    disabled={!sandbox || isLoadingSandbox}
+                    className="rounded-xl border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Run Tests
                   </button>
                   <button
                     type="button"
@@ -854,6 +935,21 @@ export default function Home() {
                         ))
                       ) : (
                         <div className="text-slate-500">No sandbox logs yet.</div>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Evidence</div>
+                    <div className="mt-2 space-y-2 text-xs text-slate-600">
+                      {sandbox?.evidence.length ? (
+                        sandbox.evidence.map((file) => (
+                          <div key={`${file.path}-${file.createdAt}`} className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                            <div className="font-medium text-slate-900">{file.path}</div>
+                            <div className="mt-1 whitespace-pre-wrap text-[11px] text-slate-500">{file.content}</div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="rounded-xl border border-dashed border-slate-300 p-4 text-slate-500">No evidence files yet.</div>
                       )}
                     </div>
                   </div>

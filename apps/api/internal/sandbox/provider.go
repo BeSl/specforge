@@ -1,6 +1,10 @@
 package sandbox
 
-import "time"
+import (
+	"time"
+
+	sandboxproviders "github.com/specforge/specforge/packages/sandbox-providers"
+)
 
 type EnvironmentStatus string
 
@@ -34,6 +38,8 @@ type Provider interface {
 	StreamLogs(environmentID string) ([]LogEntry, error)
 	GetPreviewEndpoints(environmentID string) ([]PreviewURL, error)
 	GetResourceUsage(environmentID string) (ResourceUsage, error)
+	ListJobs(environmentID string) ([]sandboxproviders.Job, error)
+	ListEvidence(environmentID string) ([]sandboxproviders.EvidenceFile, error)
 }
 
 type PreviewURL struct {

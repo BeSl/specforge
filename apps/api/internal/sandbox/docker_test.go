@@ -40,4 +40,23 @@ func TestDockerSandboxProviderLifecycle(t *testing.T) {
 	if usage.CPUPercent != 0 {
 		t.Fatalf("unexpected usage: %+v", usage)
 	}
+
+	jobs, err := provider.ListJobs(env.ID)
+	if err != nil {
+		t.Fatalf("list jobs: %v", err)
+	}
+	if len(jobs) == 0 {
+		t.Fatal("expected job history")
+	}
+
+	evidence, err := provider.ListEvidence(env.ID)
+	if err != nil {
+		t.Fatalf("list evidence: %v", err)
+	}
+	if len(evidence) == 0 {
+		t.Fatal("expected evidence")
+	}
+	if evidence[0].Path != "test-report.md" {
+		t.Fatalf("unexpected evidence path: %q", evidence[0].Path)
+	}
 }

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	sandboxproviders "github.com/specforge/specforge/packages/sandbox-providers"
 	sdd "github.com/specforge/specforge/packages/sdd-core"
 )
 
@@ -342,6 +343,62 @@ func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request, projectID
 				return
 			}
 			writeJSON(w, http.StatusOK, state)
+		case "test":
+			if r.Method != http.MethodPost {
+				writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+				return
+			}
+			var req SandboxTestRequest
+			if err := decodeJSON(r, &req); err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			command := strings.TrimSpace(req.Command)
+			if command == "" {
+				command = defaultTestCommand(req.PresetID)
+			}
+			if command == "" {
+				writeError(w, http.StatusBadRequest, errors.New("command or presetId is required"))
+				return
+			}
+			if err := s.sandbox.RunCommand(projectID, featureID, command); err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			state, ok := s.sandbox.Current(projectID, featureID)
+			if !ok {
+				writeError(w, http.StatusInternalServerError, errors.New("sandbox not found after test command"))
+				return
+			}
+			writeJSON(w, http.StatusOK, state)
+		case "jobs":
+			if r.Method != http.MethodGet {
+				writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+				return
+			}
+			jobs, err := s.sandbox.Jobs(projectID, featureID)
+			if err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]any{"jobs": jobs})
+		case "evidence":
+			if r.Method != http.MethodGet {
+				writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+				return
+			}
+			evidence, err := s.sandbox.Evidence(projectID, featureID)
+			if err != nil {
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]any{"evidence": evidence})
+		case "presets":
+			if r.Method != http.MethodGet {
+				writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]any{"presets": sandboxproviders.DefaultCommandPresets()})
 		default:
 			writeError(w, http.StatusNotFound, errors.New("not found"))
 		}
@@ -380,4 +437,20 @@ func setCORSHeaders(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Vary", "Origin")
 	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+}
+
+func defaultTestCommand(presetID string) string {
+	for _, preset := range sandboxproviders.DefaultCommandPresets() {
+		if preset.ID == presetID {
+			if strings.Contains(strings.ToLower(preset.Name), "test") || strings.Contains(strings.ToLower(preset.Command), "test") {
+				return preset.Command
+			}
+		}
+	}
+	for _, preset := range sandboxproviders.DefaultCommandPresets() {
+		if strings.Contains(strings.ToLower(preset.Name), "test") {
+			return preset.Command
+		}
+	}
+	return ""
 }
