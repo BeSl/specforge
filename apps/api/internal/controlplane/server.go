@@ -12,6 +12,7 @@ import (
 
 type Server struct {
 	store   *Store
+	git     *GitStore
 	sandbox *SandboxStore
 	mux     *http.ServeMux
 }
@@ -23,11 +24,16 @@ func NewServer(store *Store, sandboxStore ...*SandboxStore) *Server {
 	}
 	s := &Server{
 		store:   store,
+		git:     nil,
 		sandbox: currentSandbox,
 		mux:     http.NewServeMux(),
 	}
 	s.routes()
 	return s
+}
+
+func (s *Server) SetGitStore(gitStore *GitStore) {
+	s.git = gitStore
 }
 
 func (s *Server) Handler() http.Handler {
@@ -84,6 +90,13 @@ func (s *Server) handleProjects(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, err)
 			return
 		}
+		if s.git != nil {
+			if err := s.git.EnsureProject(project.ID, project.DefaultBranch); err != nil {
+				s.store.DeleteProject(project.ID)
+				writeError(w, http.StatusBadRequest, err)
+				return
+			}
+		}
 		writeJSON(w, http.StatusCreated, project)
 	default:
 		writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
@@ -139,6 +152,19 @@ func (s *Server) handleProjectNested(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusBadRequest, err)
 				return
 			}
+			if s.git != nil {
+				project, ok := s.store.GetProject(projectID)
+				if !ok {
+					s.store.DeleteFeature(projectID, feature.ID)
+					writeError(w, http.StatusNotFound, errors.New("project not found"))
+					return
+				}
+				if err := s.git.CreateFeatureWorkspace(projectID, feature, project.DefaultBranch); err != nil {
+					s.store.DeleteFeature(projectID, feature.ID)
+					writeError(w, http.StatusBadRequest, err)
+					return
+				}
+			}
 			writeJSON(w, http.StatusCreated, feature)
 		default:
 			writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
@@ -155,6 +181,8 @@ func (s *Server) handleProjectNested(w http.ResponseWriter, r *http.Request) {
 	switch segments[3] {
 	case "sandbox":
 		s.handleSandbox(w, r, projectID, featureID, segments[4:])
+	case "git-state":
+		s.handleGitState(w, r, projectID, featureID, segments[4:])
 	case "stages":
 		if r.Method != http.MethodGet {
 			writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
@@ -405,6 +433,63 @@ func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request, projectID
 	default:
 		writeError(w, http.StatusNotFound, errors.New("not found"))
 	}
+}
+
+func (s *Server) handleGitState(w http.ResponseWriter, r *http.Request, projectID, featureID string, segments []string) {
+	if s.git == nil {
+		writeError(w, http.StatusServiceUnavailable, errors.New("git provider unavailable"))
+		return
+	}
+
+	if len(segments) == 0 {
+		if r.Method != http.MethodGet {
+			writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+			return
+		}
+		project, ok := s.store.GetProject(projectID)
+		if !ok {
+			writeError(w, http.StatusNotFound, errors.New("project not found"))
+			return
+		}
+		feature, ok := s.store.GetFeature(projectID, featureID)
+		if !ok {
+			writeError(w, http.StatusNotFound, errors.New("feature not found"))
+			return
+		}
+		state, err := s.git.RepositoryState(projectID, project.DefaultBranch, feature.Branch)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"state": state})
+		return
+	}
+
+	if len(segments) == 1 && segments[0] == "diff-summary" {
+		if r.Method != http.MethodGet {
+			writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+			return
+		}
+		project, ok := s.store.GetProject(projectID)
+		if !ok {
+			writeError(w, http.StatusNotFound, errors.New("project not found"))
+			return
+		}
+		feature, ok := s.store.GetFeature(projectID, featureID)
+		if !ok {
+			writeError(w, http.StatusNotFound, errors.New("feature not found"))
+			return
+		}
+		diff, err := s.git.DiffSummary(projectID, project.DefaultBranch, feature.Branch)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"diffSummary": diff})
+		return
+	}
+
+	writeError(w, http.StatusNotFound, errors.New("not found"))
 }
 
 func decodeJSON(r *http.Request, dst any) error {

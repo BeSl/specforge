@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/specforge/specforge/apps/api/internal/git"
 	"github.com/specforge/specforge/apps/api/internal/sandbox"
 	sandboxproviders "github.com/specforge/specforge/packages/sandbox-providers"
 )
@@ -257,5 +258,72 @@ func TestSandboxTestCommandUsesPreset(t *testing.T) {
 	}
 	if len(presetsEnvelope.Presets) == 0 {
 		t.Fatal("expected command presets")
+	}
+}
+
+func TestGitStateAndDiffSummaryEndpoints(t *testing.T) {
+	t.Parallel()
+
+	gitRoot := t.TempDir()
+	gitStore := NewGitStore(git.NewLocalFilesystemProvider(gitRoot))
+	server := NewServer(NewStore())
+	server.SetGitStore(gitStore)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/projects", bytes.NewBufferString(`{"name":"Demo","defaultBranch":"main"}`))
+	rec := httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create project: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	var project Project
+	if err := json.Unmarshal(rec.Body.Bytes(), &project); err != nil {
+		t.Fatalf("decode project: %v", err)
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/projects/"+project.ID+"/features", bytes.NewBufferString(`{"title":"Payment flow","shortName":"payment-flow"}`))
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create feature: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	var feature Feature
+	if err := json.Unmarshal(rec.Body.Bytes(), &feature); err != nil {
+		t.Fatalf("decode feature: %v", err)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/git-state", nil)
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("git state: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	var stateEnvelope struct {
+		State git.RepositoryState `json:"state"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &stateEnvelope); err != nil {
+		t.Fatalf("decode state: %v", err)
+	}
+	if stateEnvelope.State.Status == git.RepositoryStatusUnknown {
+		t.Fatalf("unexpected git state: %+v", stateEnvelope.State)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/projects/"+project.ID+"/features/"+feature.ID+"/git-state/diff-summary", nil)
+	rec = httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("diff summary: %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	var diffEnvelope struct {
+		DiffSummary git.DiffSummary `json:"diffSummary"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &diffEnvelope); err != nil {
+		t.Fatalf("decode diff summary: %v", err)
+	}
+	if diffEnvelope.DiffSummary.RepoID != project.ID {
+		t.Fatalf("unexpected diff summary repo: %+v", diffEnvelope.DiffSummary)
 	}
 }

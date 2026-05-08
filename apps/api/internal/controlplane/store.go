@@ -148,6 +148,25 @@ func (s *Store) CreateFeature(projectID string, req CreateFeatureRequest) (Featu
 	return snapshotFeature(record.features[feature.ID]), nil
 }
 
+func (s *Store) DeleteProject(projectID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.projects, projectID)
+}
+
+func (s *Store) DeleteFeature(projectID, featureID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	record, ok := s.projects[projectID]
+	if !ok {
+		return
+	}
+	delete(record.features, featureID)
+	record.project.FeatureCount = len(record.features)
+	record.project.UpdatedAt = time.Now().UTC()
+}
+
 func (s *Store) GetFeature(projectID, featureID string) (Feature, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

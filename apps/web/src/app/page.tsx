@@ -79,6 +79,35 @@ type CommandPreset = {
   description: string;
 };
 
+type RepositoryState = {
+  repoId: string;
+  branch: string;
+  baseBranch: string;
+  status: string;
+  isDirty: boolean;
+  isConflicted: boolean;
+  dirtyReason?: string;
+  conflictReason?: string;
+  changedFiles: number;
+  addedFiles: number;
+  modifiedFiles: number;
+  deletedFiles: number;
+  summary: string;
+  checkedAt: string;
+};
+
+type DiffSummary = {
+  repoId: string;
+  baseBranch: string;
+  compareBranch: string;
+  addedFiles: number;
+  modifiedFiles: number;
+  deletedFiles: number;
+  changes: { path: string; kind: string; bytes: number; preview?: string }[];
+  summary: string;
+  generatedAt: string;
+};
+
 type SandboxState = {
   id: string;
   projectId: string;
@@ -257,6 +286,8 @@ export default function Home() {
   const [sandbox, setSandbox] = useState<SandboxState | null>(null);
   const [sandboxLogs, setSandboxLogs] = useState<SandboxLog[]>([]);
   const [sandboxPresets, setSandboxPresets] = useState<CommandPreset[]>([]);
+  const [repositoryState, setRepositoryState] = useState<RepositoryState | null>(null);
+  const [diffSummary, setDiffSummary] = useState<DiffSummary | null>(null);
   const [sandboxCommand, setSandboxCommand] = useState("npm test");
   const [isLoadingProjects, setIsLoadingProjects] = useState(true);
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(false);
@@ -360,6 +391,8 @@ export default function Home() {
       setSandbox(null);
       setSandboxLogs([]);
       setSandboxPresets([]);
+      setRepositoryState(null);
+      setDiffSummary(null);
       return;
     }
 
@@ -368,10 +401,12 @@ export default function Home() {
       setIsLoadingSandbox(true);
       setError(null);
       try {
-        const [currentSandbox, logsResult, presetsResult] = await Promise.all([
+        const [currentSandbox, logsResult, presetsResult, stateResult, diffResult] = await Promise.all([
           apiFetchOptional<SandboxState>(`/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox`),
           apiFetchOptional<{ logs: SandboxLog[] }>(`/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox/logs`),
           apiFetchOptional<{ presets: CommandPreset[] }>(`/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/sandbox/presets`),
+          apiFetchOptional<{ state: RepositoryState }>(`/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/git-state`),
+          apiFetchOptional<{ diffSummary: DiffSummary }>(`/api/v1/projects/${selectedProjectId}/features/${selectedFeature.id}/git-state/diff-summary`),
         ]);
         if (ignore) {
           return;
@@ -379,6 +414,8 @@ export default function Home() {
         setSandbox(currentSandbox);
         setSandboxLogs(logsResult?.logs ?? []);
         setSandboxPresets(presetsResult?.presets ?? []);
+        setRepositoryState(stateResult?.state ?? null);
+        setDiffSummary(diffResult?.diffSummary ?? null);
       } catch (err) {
         if (!ignore) {
           setError(err instanceof Error ? err.message : "Failed to load sandbox state");
@@ -438,6 +475,8 @@ export default function Home() {
       setSandbox(null);
       setSandboxLogs([]);
       setSandboxPresets([]);
+      setRepositoryState(null);
+      setDiffSummary(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create feature");
     }
@@ -977,13 +1016,19 @@ export default function Home() {
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="text-sm font-semibold text-slate-900">Platform Scope</div>
-                <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                  <span className="rounded-full bg-emerald-100 px-3 py-1 font-medium text-emerald-800">Web</span>
-                  <span className="rounded-full bg-emerald-100 px-3 py-1 font-medium text-emerald-800">API</span>
-                  <span className="rounded-full bg-emerald-100 px-3 py-1 font-medium text-emerald-800">Android</span>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-700">iOS out</span>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-700">macOS out</span>
+                <div className="text-sm font-semibold text-slate-900">Repository Sync</div>
+                <div className="mt-3 space-y-2 text-sm text-slate-600">
+                  <div>Status: {repositoryState?.status ?? "unknown"}</div>
+                  <div>Base branch: {repositoryState?.baseBranch ?? selectedProject?.defaultBranch ?? "main"}</div>
+                  <div>Changed files: {repositoryState?.changedFiles ?? 0}</div>
+                  <div>Dirty reason: {repositoryState?.dirtyReason ?? "clean"}</div>
+                </div>
+                <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                  <div className="font-semibold text-slate-900">Diff summary</div>
+                  <div className="mt-1">{diffSummary?.summary ?? "No diff summary available."}</div>
+                  <div className="mt-2 text-slate-500">
+                    {diffSummary ? `${diffSummary.addedFiles} added · ${diffSummary.modifiedFiles} modified · ${diffSummary.deletedFiles} deleted` : "Create a feature workspace to see branch changes."}
+                  </div>
                 </div>
               </div>
             </aside>

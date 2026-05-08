@@ -80,8 +80,8 @@
 - [x] T-043: Add branch creation for feature workspaces.
 - [x] T-044: Add artifact read/write operations.
 - [x] T-045: Add explicit commit operation for spec changes.
-- [ ] T-046: Add dirty/conflicted repository state detection.
-- [ ] T-047: Add local diff summary generation.
+- [x] T-046: Add dirty/conflicted repository state detection.
+- [x] T-047: Add local diff summary generation.
 - [x] T-048: Add provider interface tests.
 
 ## Release Prep
