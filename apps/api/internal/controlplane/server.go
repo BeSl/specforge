@@ -24,7 +24,7 @@ func NewServer(store *Store) *Server {
 }
 
 func (s *Server) Handler() http.Handler {
-	return s.mux
+	return s
 }
 
 func (s *Server) routes() {
@@ -32,6 +32,15 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/api/v1/stages", s.handleStages)
 	s.mux.HandleFunc("/api/v1/projects", s.handleProjects)
 	s.mux.HandleFunc("/api/v1/projects/", s.handleProjectNested)
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	setCORSHeaders(w, r)
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	s.mux.ServeHTTP(w, r)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
@@ -204,4 +213,16 @@ func writeError(w http.ResponseWriter, status int, err error) {
 			"message": err.Error(),
 		},
 	})
+}
+
+func setCORSHeaders(w http.ResponseWriter, r *http.Request) {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return
+	}
+
+	w.Header().Set("Access-Control-Allow-Origin", origin)
+	w.Header().Set("Vary", "Origin")
+	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 }

@@ -108,3 +108,21 @@ func TestListArtifactsAndWaiveStale(t *testing.T) {
 		t.Fatalf("unexpected artifact list status: %d", rec.Code)
 	}
 }
+
+func TestOptionsSetsCorsHeaders(t *testing.T) {
+	t.Parallel()
+
+	server := NewServer(NewStore())
+	req := httptest.NewRequest(http.MethodOptions, "/api/v1/projects", nil)
+	req.Header.Set("Origin", "http://localhost:3000")
+	rec := httptest.NewRecorder()
+
+	server.Handler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("unexpected status: %d", rec.Code)
+	}
+	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "http://localhost:3000" {
+		t.Fatalf("unexpected allow origin: %q", got)
+	}
+}

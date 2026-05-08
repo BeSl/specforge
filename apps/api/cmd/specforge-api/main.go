@@ -17,5 +17,5 @@ func main() {
 	server := controlplane.NewServer(controlplane.NewStore())
 
 	log.Printf("specforge-api listening on :%s", port)
-	log.Fatal(http.ListenAndServe(":"+port, server.Handler()))
+	log.Fatal(http.ListenAndServe(":"+port, server))
 }

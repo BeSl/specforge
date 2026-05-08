@@ -28,6 +28,18 @@
 - [x] T-112: Implement `GET /api/v1/projects/{projectID}/features/{featureID}/artifacts`.
 - [x] T-113: Implement `POST /api/v1/projects/{projectID}/features/{featureID}/artifacts/{artifactID}/waive-stale`.
 - [x] T-114: Add API smoke tests for health, projects and stages.
+- [x] T-020: Implement left sidebar
+- [x] T-021: Implement project header
+- [x] T-022: Implement stage cards
+- [x] T-023: Implement specification workspace
+- [x] T-024: Implement sandbox panel
+- [x] T-026: Add project list and empty state.
+- [x] T-027: Add create project form.
+- [x] T-028: Add create feature form.
+- [x] T-029: Replace stage card mock data with API data.
+- [x] T-060: Replace project header mock data with API data.
+- [x] T-061: Render artifact list with stale reason and action state.
+- [x] T-062: Add API loading, empty and error states.
 
 ## Foundation
 
@@ -44,19 +56,7 @@
 
 ## UI
 
-- [ ] T-020: Implement left sidebar
-- [ ] T-021: Implement project header
-- [ ] T-022: Implement stage cards
-- [ ] T-023: Implement specification workspace
-- [ ] T-024: Implement sandbox panel
 - [ ] T-025: Implement license-safe building blocks panel
-- [ ] T-026: Add project list and empty state.
-- [ ] T-027: Add create project form.
-- [ ] T-028: Add create feature form.
-- [ ] T-029: Replace stage card mock data with API data.
-- [ ] T-060: Replace project header mock data with API data.
-- [ ] T-061: Render artifact list with stale reason and action state.
-- [ ] T-062: Add API loading, empty and error states.
 - [ ] T-063: Add frontend smoke test for stage workspace rendering.
 
 ## Sandbox
@@ -75,14 +75,14 @@
 ## Git
 
 - [ ] T-040: Define GitProvider interface
-- [ ] T-041: Implement local filesystem provider for development
+- [x] T-041: Implement local filesystem provider for development
 - [ ] T-042: Add GitHub provider skeleton
-- [ ] T-043: Add branch creation for feature workspaces.
-- [ ] T-044: Add artifact read/write operations.
-- [ ] T-045: Add explicit commit operation for spec changes.
+- [x] T-043: Add branch creation for feature workspaces.
+- [x] T-044: Add artifact read/write operations.
+- [x] T-045: Add explicit commit operation for spec changes.
 - [ ] T-046: Add dirty/conflicted repository state detection.
 - [ ] T-047: Add local diff summary generation.
-- [ ] T-048: Add provider interface tests.
+- [x] T-048: Add provider interface tests.
 
 ## Release Prep
 
