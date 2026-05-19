@@ -8,8 +8,6 @@
    these classes for consistent component surfaces.
    ──────────────────────────────────────────────────────────────────── */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 :root {
   /* Apple-style neutrals */
   --ink:       #1d1d1f;
@@ -37,7 +35,7 @@
   --blocked-soft:#fbe9e7;
 
   /* typography */
-  --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+  --sans: var(--font-inter), -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
           'Helvetica Neue', Helvetica, Arial, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace;
 }

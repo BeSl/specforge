@@ -160,7 +160,7 @@ Rewrite existing `page.tsx` components to match the wireframe design system.
 
 Wireframe-specific screen compositions using the components from Phase 2.
 
-- [ ] **F3.1** Implement **Screen 01 — Empty First-Run** (`Flow1_EmptyFirstRun`):
+- [x] **F3.1** Implement **Screen 01 — Empty First-Run** (`Flow1_EmptyFirstRun`):
   - Sidebar with empty project list ("No projects yet.")
   - Header: "— no project selected —" in `.h-md muted`
   - All 4 stage cards in `default` state, 0 artifacts
@@ -168,13 +168,13 @@ Wireframe-specific screen compositions using the components from Phase 2.
   - Create Feature form with disabled/placeholder state
   - All CTAs disabled except sidebar Create Project
 
-- [ ] **F3.2** Implement **Screen 02 — Create Project** (`Flow2_CreateProject`):
+- [x] **F3.2** Implement **Screen 02 — Create Project** (`Flow2_CreateProject`):
   - Sidebar: "Overview" active in nav, form filled with example values
   - Main: centered prompt "Pick a project, or create one →" in `.h-lg muted`
   - API hint text: "On submit we POST /api/v1/projects..."
   - Submit button: accent color "Create →"
 
-- [ ] **F3.3** Implement **Screen 03 — Project, No Features** (`Flow3_ProjectNoFeatures`):
+- [x] **F3.3** Implement **Screen 03 — Project, No Features** (`Flow3_ProjectNoFeatures`):
   - Sidebar: one project selected, "Stages" active in nav
   - Header with project name "orbital-billing", type "web"
   - Green Banner: "✓ Project created. Add a feature..."
@@ -183,7 +183,7 @@ Wireframe-specific screen compositions using the components from Phase 2.
   - Create Feature form with **accent ring** (highlighted)
   - `EmptyBox` "No spec artifacts yet."
 
-- [ ] **F3.4** Implement **Screen 04 — Feature + Sandbox Running** (`Flow4_FeatureSandbox`):
+- [x] **F3.4** Implement **Screen 04 — Feature + Sandbox Running** (`Flow4_FeatureSandbox`):
   - Sidebar: two projects (one selected)
   - Header: feature status "active", stage "build_test", 14 artifacts
   - Green Banner: "✓ Sandbox running · preview ready at..."
