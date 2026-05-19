@@ -1,3 +1,424 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ── SpecForge Design System ────────────────────────────────────────
+   Apple-inspired tokens and component classes from wireframe design.
+   Layer on top of Tailwind — use Tailwind utilities for one-offs,
+   these classes for consistent component surfaces.
+   ──────────────────────────────────────────────────────────────────── */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Apple-style neutrals */
+  --ink:       #1d1d1f;
+  --ink-2:     #424245;
+  --ink-3:     #6e6e73;
+  --ink-4:     #86868b;
+  --hairline:  #d2d2d7;
+  --hairline-2:#e5e5ea;
+  --surface:   #ffffff;
+  --paper:     #fbfbfd;
+  --paper-2:   #f5f5f7;
+
+  /* restrained accent */
+  --accent:      #0071e3;
+  --accent-soft: #e8f1fc;
+
+  /* status tones */
+  --done:        #1f6f43;
+  --done-soft:   #e6f3ec;
+  --active:      #0071e3;
+  --active-soft: #e8f1fc;
+  --stale:       #a06a18;
+  --stale-soft:  #fbf2e0;
+  --blocked:     #b3261e;
+  --blocked-soft:#fbe9e7;
+
+  /* typography */
+  --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+          'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace;
+}
+
+body {
+  font-family: var(--sans);
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Type scale ──────────────────────────────────────────────────── */
+
+.h-display { font-weight: 600; letter-spacing: -0.02em; }
+.h-lg   { font-size: 22px; line-height: 1.15; font-weight: 600; letter-spacing: -0.022em; }
+.h-md   { font-size: 17px; line-height: 1.2;  font-weight: 600; letter-spacing: -0.018em; }
+.h-sm   { font-size: 13px; font-weight: 600;  letter-spacing: -0.005em; }
+
+.label-tiny {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.muted     { color: var(--ink-3); }
+.accent-text { color: var(--accent); }
+.hl        { color: var(--accent); }
+
+/* ── Card surfaces ───────────────────────────────────────────────── */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.card.paper { background: var(--paper-2); border-color: var(--hairline); }
+.card.dashed { border-style: dashed; border-color: var(--hairline); background: transparent; }
+
+/* ── Sketchy box (alias for card) ────────────────────────────────── */
+
+.sk-box {
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.sk-box.dashed { border-style: dashed; border-color: var(--hairline); background: transparent; }
+.sk-box.thick  { border-width: 1.5px; }
+.sk-box.paper2 { background: var(--paper-2); }
+
+/* ── Status tones ────────────────────────────────────────────────── */
+
+.tone-done {
+  border-color: rgba(31,111,67,0.30);
+  background: var(--done-soft);
+  color: var(--done);
+}
+.tone-active {
+  border-color: rgba(0,113,227,0.30);
+  background: var(--active-soft);
+  color: var(--active);
+}
+.tone-stale {
+  border-color: rgba(160,106,24,0.30);
+  background: var(--stale-soft);
+  color: var(--stale);
+}
+.tone-blocked {
+  border-color: rgba(179,38,30,0.30);
+  background: var(--blocked-soft);
+  color: var(--blocked);
+}
+.tone-default {
+  border-color: var(--hairline);
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+/* ── Pill / chip ─────────────────────────────────────────────────── */
+
+.sk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.sk-pill.solid  { background: var(--ink); color: #fff; border-color: var(--ink); }
+.sk-pill.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* ── Buttons ─────────────────────────────────────────────────────── */
+
+.sk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.sk-btn:hover {
+  border-color: var(--ink-3);
+}
+.sk-btn.solid    { background: var(--ink);   color: #fff; border-color: var(--ink); }
+.sk-btn.solid:hover { background: #000; }
+.sk-btn.accent   { background: var(--accent); color: #fff; border-color: var(--accent); }
+.sk-btn.accent:hover { background: #0062c4; }
+.sk-btn.ghost    { background: transparent; }
+.sk-btn.disabled,
+.sk-btn:disabled { color: var(--ink-4); border-color: var(--hairline-2); background: var(--paper-2); cursor: not-allowed; }
+.sk-btn.solid:disabled,
+.sk-btn.accent:disabled { opacity: 0.5; }
+
+/* ── Inputs ──────────────────────────────────────────────────────── */
+
+.sk-input {
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 6px 10px;
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--ink);
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  outline: none;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.sk-input::placeholder { color: var(--ink-4); }
+.sk-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sk-textarea { min-height: 70px; align-items: flex-start; padding-top: 8px; }
+
+/* ── Stage number glyph ──────────────────────────────────────────── */
+
+.stage-num {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: -0.01em;
+  flex-shrink: 0;
+}
+.stage-num.solid { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* ── Status dot ──────────────────────────────────────────────────── */
+
+.dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+/* ── Layout utilities ────────────────────────────────────────────── */
+
+.wf-layout { display: flex; height: 100%; }
+.wf-sidebar {
+  width: 220px;
+  background: var(--surface);
+  border-right: 1px solid var(--hairline);
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex-shrink: 0;
+}
+.wf-main { flex: 1; padding: 20px 24px; overflow: hidden; }
+
+/* ── Navigation ──────────────────────────────────────────────────── */
+
+.nav-item {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.nav-item:hover { background: var(--paper-2); }
+.nav-item.active { background: var(--ink); color: #fff; }
+
+/* ── Flex helpers ────────────────────────────────────────────────── */
+
+.row { display: flex; gap: 10px; align-items: center; }
+.col { display: flex; flex-direction: column; gap: 10px; }
+.between { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+.grow { flex: 1; }
+
+/* ── Wireframe placeholder lines ─────────────────────────────────── */
+
+.wf-line {
+  display: block;
+  height: 6px;
+  background: var(--hairline);
+  border-radius: 3px;
+  margin: 6px 0;
+}
+.wf-line.short { width: 40%; }
+.wf-line.long  { width: 80%; }
+.wf-line.heavy { background: var(--ink-4); height: 8px; }
+
+/* ── Accent ring (for focused/highlighted forms) ─────────────────── */
+
+.accent-ring {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* ── Chat styles (LLM assistant) ─────────────────────────────────── */
+
+.chat {
+  display: flex; flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  overflow: hidden;
+  min-height: 0;
+}
+.chat-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--paper);
+}
+.chat-head .title { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
+.chat-head .sub   { font-size: 11px; color: var(--ink-3); }
+
+.chat-body {
+  flex: 1; min-height: 0;
+  overflow: hidden;
+  padding: 14px 14px 6px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+.msg { display: flex; gap: 10px; max-width: 100%; }
+.msg .avatar {
+  flex-shrink: 0;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 600;
+  background: var(--paper-2); color: var(--ink-2);
+  border: 1px solid var(--hairline);
+  letter-spacing: -0.02em;
+}
+.msg.assistant .avatar { background: var(--ink); color: #fff; border-color: var(--ink); }
+.msg .bubble {
+  flex: 1; min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+  letter-spacing: -0.005em;
+}
+.msg .meta { font-size: 10px; color: var(--ink-4); margin-bottom: 3px; font-weight: 500; }
+.msg.user .bubble { color: var(--ink-2); }
+
+.chat-artifact {
+  margin-top: 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.chat-artifact .h {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 11px; font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.chat-artifact .h .path { color: var(--ink); }
+.chat-artifact .h .kind { color: var(--ink-4); font-weight: 500; }
+.chat-artifact .b {
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  background: var(--surface);
+  white-space: pre-wrap;
+}
+.chat-artifact .b .add { color: var(--done); }
+.chat-artifact .b .rem { color: var(--blocked); }
+
+.chat-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chat-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 11px; font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.005em;
+}
+.chat-chip.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.chat-chip.ghost   { background: transparent; color: var(--ink-3); }
+
+.chat-ctx {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  padding: 6px 14px 8px;
+}
+.chat-ctx .label { font-size: 10px; color: var(--ink-4); align-self: center; margin-right: 2px;
+  text-transform: uppercase; letter-spacing: 0.08em; }
+.chat-ctx-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--paper-2);
+  font-size: 10.5px; color: var(--ink-2); font-weight: 500;
+}
+.chat-ctx-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+.chat-composer {
+  display: flex; gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--hairline);
+  background: var(--surface);
+  align-items: flex-end;
+}
+.chat-input {
+  flex: 1;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--ink);
+  min-height: 36px;
+  display: flex; align-items: center;
+  letter-spacing: -0.005em;
+  outline: none;
+}
+.chat-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.chat-input::placeholder { color: var(--ink-4); }
+.chat-send {
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+  background: var(--ink); color: #fff;
+  font-size: 14px;
+  flex-shrink: 0;
+  cursor: pointer;
+  border: none;
+}
+.chat-send.accent { background: var(--accent); }
+.chat-send:disabled { background: var(--paper-2); color: var(--ink-4); cursor: not-allowed; }
+
+/* ── Focus overlay for wireframe artboards ───────────────────────── */
+
+.wf-hide-annot .annot,
+.wf-hide-annot .annot-arrow,
+.wf-hide-annot .frame-caption { display: none !important; }

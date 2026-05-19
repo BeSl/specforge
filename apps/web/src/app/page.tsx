@@ -187,37 +187,24 @@ const navItems = ["Overview", "Stages", "Specifications", "Tasks", "Sandbox", "T
 
 function stageTone(status: string) {
   switch (status) {
-    case "done":
-      return "border-emerald-200 bg-emerald-50 text-emerald-800";
-    case "active":
-      return "border-blue-600 bg-blue-50 text-blue-900";
-    case "stale":
-      return "border-amber-300 bg-amber-50 text-amber-900";
-    case "blocked":
-      return "border-rose-300 bg-rose-50 text-rose-900";
-    default:
-      return "border-slate-200 bg-white text-slate-700";
+    case "done":    return "tone-done";
+    case "active":  return "tone-active";
+    case "stale":   return "tone-stale";
+    case "blocked": return "tone-blocked";
+    default:        return "tone-default";
   }
 }
 
 function statusTone(status: string) {
   switch (status) {
-    case "done":
-      return "bg-emerald-100 text-emerald-800";
-    case "active":
-      return "bg-blue-100 text-blue-800";
-    case "running":
-      return "bg-emerald-100 text-emerald-800";
-    case "starting":
-      return "bg-amber-100 text-amber-800";
-    case "stopped":
-      return "bg-slate-100 text-slate-700";
-    case "stale":
-      return "bg-amber-100 text-amber-800";
-    case "blocked":
-      return "bg-rose-100 text-rose-800";
-    default:
-      return "bg-slate-100 text-slate-700";
+    case "done":    return "tone-done";
+    case "active":  return "tone-active";
+    case "running": return "tone-done";
+    case "starting":return "tone-stale";
+    case "stopped": return "tone-default";
+    case "stale":   return "tone-stale";
+    case "blocked": return "tone-blocked";
+    default:        return "tone-default";
   }
 }
 
@@ -624,134 +611,151 @@ export default function Home() {
   const researchArtifacts = (selectedFeature?.artifacts ?? []).filter((artifact) => artifact.stage === "research");
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
-      <div className="grid min-h-screen grid-cols-[290px_1fr]">
-        <aside className="border-r border-slate-200 bg-white px-5 py-6">
-          <div className="mb-8">
-            <div className="text-xl font-semibold tracking-tight">SpecForge</div>
-            <div className="mt-1 text-sm text-slate-500">AI-first SDD control plane</div>
-          </div>
+    <main className="wf-layout" style={{ minHeight: '100vh' }}>
+      {/* ── Sidebar ─────────────────────────────────────────────── */}
+      <aside className="wf-sidebar">
+        <div>
+          <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.022em' }}>SpecForge</div>
+          <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>AI-first SDD control plane</div>
+        </div>
 
-          <nav className="space-y-2 text-sm">
-            {navItems.map((item) => (
-              <div
-                key={item}
-                className={item === "Stages" ? "rounded-xl bg-slate-900 px-4 py-3 text-white" : "rounded-xl px-4 py-3 text-slate-700 hover:bg-slate-100"}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {navItems.map((item) => (
+            <div
+              key={item}
+              className={item === "Stages" ? "nav-item active" : "nav-item"}
+            >
+              {item}
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <div className="label-tiny" style={{ marginBottom: 8 }}>Projects</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {projects.map((project) => (
+              <button
+                key={project.id}
+                type="button"
+                onClick={() => setSelectedProjectId(project.id)}
+                className="card"
+                style={{
+                  width: '100%',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  border: 'none',
+                  padding: '8px 10px',
+                  background: selectedProjectId === project.id ? 'var(--ink)' : 'var(--surface)',
+                  color: selectedProjectId === project.id ? 'var(--paper)' : 'var(--ink)',
+                  borderRadius: 8,
+                  fontFamily: 'inherit',
+                  fontSize: 13,
+                }}
               >
-                {item}
-              </div>
+                <div style={{ fontWeight: 700 }}>{project.name}</div>
+                <div style={{ fontSize: 11, opacity: 0.75, marginTop: 1 }}>
+                  {project.defaultBranch} · {project.featureCount} feature{project.featureCount === 1 ? "" : "s"}
+                </div>
+              </button>
             ))}
-          </nav>
-
-          <div className="mt-8 border-t border-slate-200 pt-6">
-            <div className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Projects</div>
-            <div className="mt-3 space-y-2">
-              {projects.map((project) => (
-                <button
-                  key={project.id}
-                  type="button"
-                  onClick={() => setSelectedProjectId(project.id)}
-                  className={`block w-full rounded-xl border px-4 py-3 text-left transition ${selectedProjectId === project.id ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white hover:border-slate-400"}`}
-                >
-                  <div className="font-medium">{project.name}</div>
-                  <div className="mt-1 text-xs opacity-80">
-                    {project.defaultBranch} · {project.featureCount} feature{project.featureCount === 1 ? "" : "s"}
-                  </div>
-                </button>
-              ))}
-              {projects.length === 0 && !isLoadingProjects ? (
-                <div className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">No projects yet.</div>
-              ) : null}
-            </div>
+            {projects.length === 0 && !isLoadingProjects ? (
+              <div className="card dashed" style={{ padding: '10px', fontSize: 12, textAlign: 'center' }}>
+                <span className="muted">No projects yet.</span>
+              </div>
+            ) : null}
           </div>
+        </div>
 
-          <form className="mt-8 space-y-3 border-t border-slate-200 pt-6" onSubmit={handleCreateProject}>
-            <div className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Create Project</div>
+        <form onSubmit={handleCreateProject} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div className="label-tiny">Create Project</div>
+          <input
+            value={projectForm.name}
+            onChange={(event) => setProjectForm((current) => ({ ...current, name: event.target.value }))}
+            placeholder="Project name"
+            className="sk-input"
+            style={{ width: '100%' }}
+          />
+          <input
+            value={projectForm.repositoryUrl}
+            onChange={(event) => setProjectForm((current) => ({ ...current, repositoryUrl: event.target.value }))}
+            placeholder="Repository URL"
+            className="sk-input"
+            style={{ width: '100%' }}
+          />
+          <div style={{ display: 'flex', gap: 6 }}>
             <input
-              value={projectForm.name}
-              onChange={(event) => setProjectForm((current) => ({ ...current, name: event.target.value }))}
-              placeholder="Project name"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
+              value={projectForm.defaultBranch}
+              onChange={(event) => setProjectForm((current) => ({ ...current, defaultBranch: event.target.value }))}
+              placeholder="main"
+              className="sk-input"
+              style={{ flex: 1, width: 'auto' }}
             />
             <input
-              value={projectForm.repositoryUrl}
-              onChange={(event) => setProjectForm((current) => ({ ...current, repositoryUrl: event.target.value }))}
-              placeholder="Repository URL"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
+              value={projectForm.projectType}
+              onChange={(event) => setProjectForm((current) => ({ ...current, projectType: event.target.value }))}
+              placeholder="web"
+              className="sk-input"
+              style={{ flex: 1, width: 'auto' }}
             />
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                value={projectForm.defaultBranch}
-                onChange={(event) => setProjectForm((current) => ({ ...current, defaultBranch: event.target.value }))}
-                placeholder="main"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
-              />
-              <input
-                value={projectForm.projectType}
-                onChange={(event) => setProjectForm((current) => ({ ...current, projectType: event.target.value }))}
-                placeholder="web"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
-              />
-            </div>
-            <button type="submit" className="w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white">
-              Create Project
-            </button>
-          </form>
-        </aside>
+          </div>
+          <button type="submit" className="sk-btn solid" style={{ justifyContent: 'center', width: '100%' }}>
+            Create Project
+          </button>
+        </form>
+      </aside>
 
-        <section className="space-y-6 p-6">
-          <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      {/* ── Main Content ────────────────────────────────────────── */}
+      <section className="wf-main" style={{ overflow: 'auto' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+
+          {/* Header */}
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
               <div>
-                <div className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Current workspace</div>
-                <div className="mt-1 text-2xl font-semibold tracking-tight">{currentProjectName}</div>
-                <div className="mt-1 text-sm text-slate-500">
+                <div className="label-tiny">Current Workspace</div>
+                <div className="h-md" style={{ marginTop: 4 }}>{currentProjectName}</div>
+                <div className="muted" style={{ fontSize: 12 }}>
                   branch: {currentBranch} · project type: {selectedProject?.projectType ?? "n/a"}
                 </div>
               </div>
-
-              <div className="flex flex-wrap gap-2">
-                <button className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white" type="button">
-                  Run Sandbox
-                </button>
-                <button className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium" type="button">
-                  Open Preview
-                </button>
-                <button className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium" type="button">
-                  Create MR
-                </button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <button className="sk-btn solid" type="button">Run Sandbox</button>
+                <button className="sk-btn" type="button">Open Preview</button>
+                <button className="sk-btn" type="button">Create MR</button>
               </div>
             </div>
-
-            <div className="mt-4 flex flex-wrap gap-2 text-xs">
-              <span className={`rounded-full px-3 py-1 font-medium ${statusTone(currentStatus)}`}>{currentStatus}</span>
-              <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-700">
-                {selectedFeature?.currentStage ?? "research"}
-              </span>
-              <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-700">
-                {selectedFeature?.artifacts.length ?? 0} artifacts
-              </span>
+            <div className="row" style={{ gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+              <span className={`sk-pill ${statusTone(currentStatus)}`} style={{ borderColor: 'currentColor' }}>{currentStatus}</span>
+              <span className="sk-pill">stage · {selectedFeature?.currentStage ?? "research"}</span>
+              <span className="sk-pill">{selectedFeature?.artifacts.length ?? 0} artifacts</span>
             </div>
-          </header>
+          </div>
 
-          {error ? <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div> : null}
-          {notice ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div> : null}
+          {/* Banners */}
+          {error ? <div className="card tone-blocked" style={{ padding: '8px 14px', fontSize: 13 }}>{error}</div> : null}
+          {notice ? <div className="card tone-done" style={{ padding: '8px 14px', fontSize: 13 }}>{notice}</div> : null}
 
-          <div className="grid gap-4 lg:grid-cols-4">
-            {(stageCards.length > 0 ? stageCards : ["research", "specification", "build_test", "release_prep"].map((id) => ({ id, name: id, status: "not started", requiredArtifacts: [], artifactCount: 0, staleCount: 0, blockingIssues: [], lastUpdated: "" } as StageState))).map((stage) => (
-              <div key={stage.id} className={`rounded-2xl border p-5 shadow-sm ${stageTone(stage.status)}`}>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="font-semibold">{stage.name}</div>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusTone(stage.status)}`}>{stage.status}</span>
+          {/* Stage Cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+            {(stageCards.length > 0 ? stageCards : ["research", "specification", "build_test", "release_prep"].map((id, i) => ({ id, name: id, status: "not started", requiredArtifacts: [], artifactCount: 0, staleCount: 0, blockingIssues: [], lastUpdated: "" } as StageState))).map((stage, i) => (
+              <div key={stage.id} className={`card ${stageTone(stage.status)}`} style={{ padding: 12 }}>
+                <div className="row between" style={{ marginBottom: 8 }}>
+                  <div className="row" style={{ gap: 6 }}>
+                    <span className="stage-num" style={{ width: 22, height: 22, fontSize: 13 }}>{i + 1}</span>
+                    <span className="h-sm" style={{ fontSize: 14 }}>{stage.name}</span>
+                  </div>
+                  <span className="sk-pill" style={{ fontSize: 10, padding: '0 8px', borderColor: 'currentColor', color: 'inherit', background: 'transparent' }}>
+                    {stage.status}
+                  </span>
                 </div>
-                <div className="mt-3 text-sm opacity-90">
+                <div style={{ fontSize: 12, opacity: 0.9 }}>
                   {stage.artifactCount} artifact{stage.artifactCount === 1 ? "" : "s"}
                 </div>
-                <div className="mt-2 text-sm opacity-90">
+                <div style={{ fontSize: 11, opacity: 0.7, marginTop: 2 }}>
                   stale: {stage.staleCount}
                   {stage.staleReason ? ` · ${stage.staleReason}` : ""}
                 </div>
-                <div className="mt-4 space-y-1 text-xs opacity-80">
+                <div style={{ marginTop: 8, fontSize: 11, opacity: 0.8 }}>
                   {stage.requiredArtifacts.map((artifact) => (
                     <div key={artifact}>{artifact}</div>
                   ))}
@@ -763,138 +767,173 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
-            <div className="space-y-6">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="text-sm font-semibold text-slate-900">Problem Statement</div>
-                <p className="mt-3 text-sm leading-6 text-slate-600">
+          {/* Two-Column Layout */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 14 }}>
+            {/* Left Column */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {/* Problem Statement */}
+              <div className="card">
+                <div className="h-sm">Problem Statement</div>
+                <p style={{ fontSize: 12, color: 'var(--ink-2)', marginTop: 6, lineHeight: 1.5 }}>
                   {selectedFeature?.problemStatement || "Select a feature or create one to start the Research stage."}
                 </p>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="text-sm font-semibold text-slate-900">Specification Workspace</div>
-                  <div className="mt-3 space-y-2 text-sm text-slate-600">
+              {/* Spec + ADRs */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div className="card">
+                  <div className="h-sm">Specification Workspace</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
                     {specArtifacts.length > 0 ? (
                       specArtifacts.map((artifact) => (
-                        <div key={artifact.id} className="rounded-xl border border-slate-200 px-3 py-2">
-                          <div className="font-medium text-slate-900">{artifact.path}</div>
-                          <div className="mt-1 text-xs">
+                        <div key={artifact.id} className="card" style={{ padding: '8px 12px', borderWidth: 1.5, borderColor: 'var(--ink-3)' }}>
+                          <div style={{ fontSize: 12, fontWeight: 700 }}>{artifact.path}</div>
+                          <div style={{ fontSize: 11 }} className="muted">
                             {artifact.kind}
                             {artifact.stale ? ` · stale: ${artifact.staleReason ?? "yes"}` : ""}
                           </div>
                         </div>
                       ))
                     ) : (
-                      <div className="rounded-xl border border-dashed border-slate-300 p-4 text-slate-500">No spec artifacts yet.</div>
+                      <div className="card dashed" style={{ padding: 10, fontSize: 12, textAlign: 'center', minHeight: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <span className="muted">No spec artifacts yet.</span>
+                      </div>
                     )}
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="text-sm font-semibold text-slate-900">Architecture Decisions</div>
-                  <div className="mt-3 space-y-2 text-sm text-slate-600">
+                <div className="card">
+                  <div className="h-sm">Architecture Decisions</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
                     {selectedFeature?.artifacts.some((artifact) => artifact.kind === "adr") ? (
                       selectedFeature.artifacts
                         .filter((artifact) => artifact.kind === "adr")
                         .map((artifact) => (
-                          <div key={artifact.id} className="rounded-xl border border-slate-200 px-3 py-2">
-                            {artifact.path}
+                          <div key={artifact.id} className="card" style={{ padding: '8px 12px', borderWidth: 1.5, borderColor: 'var(--ink-3)' }}>
+                            <div style={{ fontSize: 12, fontWeight: 700 }}>{artifact.path}</div>
                           </div>
                         ))
                     ) : (
-                      <div className="rounded-xl border border-dashed border-slate-300 p-4 text-slate-500">No ADRs linked yet.</div>
+                      <div className="card dashed" style={{ padding: 10, fontSize: 12, textAlign: 'center', minHeight: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <span className="muted">No ADRs linked yet.</span>
+                      </div>
                     )}
                   </div>
                 </div>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-3">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="text-sm font-semibold text-slate-900">Research</div>
-                  <div className="mt-3 space-y-2 text-sm text-slate-600">
-                    {researchArtifacts.length > 0 ? researchArtifacts.map((artifact) => <div key={artifact.id}>{artifact.path}</div>) : <div>No research artifacts.</div>}
+              {/* Research / Build / Release */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                <div className="card">
+                  <div className="h-sm">Research</div>
+                  <div style={{ marginTop: 6, fontSize: 12, color: 'var(--ink-2)' }}>
+                    {researchArtifacts.length > 0 ? (
+                      researchArtifacts.map((artifact) => (
+                        <div key={artifact.id} style={{ padding: '4px 0' }}>{artifact.path}</div>
+                      ))
+                    ) : (
+                      <div className="muted">No research artifacts.</div>
+                    )}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="text-sm font-semibold text-slate-900">Build &amp; Test</div>
-                  <div className="mt-3 space-y-2 text-sm text-slate-600">
-                    {buildArtifacts.length > 0 ? buildArtifacts.map((artifact) => <div key={artifact.id}>{artifact.path}</div>) : <div>No sandbox evidence yet.</div>}
+                <div className="card">
+                  <div className="h-sm">Build &amp; Test</div>
+                  <div style={{ marginTop: 6, fontSize: 12, color: 'var(--ink-2)' }}>
+                    {buildArtifacts.length > 0 ? (
+                      buildArtifacts.map((artifact) => (
+                        <div key={artifact.id} style={{ padding: '4px 0' }}>{artifact.path}</div>
+                      ))
+                    ) : (
+                      <div className="muted">No sandbox evidence yet.</div>
+                    )}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="text-sm font-semibold text-slate-900">Release Prep</div>
-                  <div className="mt-3 space-y-2 text-sm text-slate-600">
-                    {releaseArtifacts.length > 0 ? releaseArtifacts.map((artifact) => <div key={artifact.id}>{artifact.path}</div>) : <div>No MR summary yet.</div>}
+                <div className="card">
+                  <div className="h-sm">Release Prep</div>
+                  <div style={{ marginTop: 6, fontSize: 12, color: 'var(--ink-2)' }}>
+                    {releaseArtifacts.length > 0 ? (
+                      releaseArtifacts.map((artifact) => (
+                        <div key={artifact.id} style={{ padding: '4px 0' }}>{artifact.path}</div>
+                      ))
+                    ) : (
+                      <div className="muted">No MR summary yet.</div>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
 
-            <aside className="space-y-6">
-              <form className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" onSubmit={handleCreateFeature}>
-                <div className="text-sm font-semibold text-slate-900">Create Feature</div>
-                <div className="mt-3 space-y-3">
+            {/* Right Aside */}
+            <aside style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {/* Create Feature */}
+              <form className="card" onSubmit={handleCreateFeature}
+                style={selectedProjectId && !features.length ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent-soft)' } : {}}>
+                <div className="h-sm" style={selectedProjectId && !features.length ? { color: 'var(--accent)' } : {}}>Create Feature</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
                   <input
                     value={featureForm.title}
                     onChange={(event) => setFeatureForm((current) => ({ ...current, title: event.target.value }))}
                     placeholder="Feature title"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
+                    className="sk-input"
+                    style={{ width: '100%' }}
                   />
                   <input
                     value={featureForm.shortName}
                     onChange={(event) => setFeatureForm((current) => ({ ...current, shortName: event.target.value }))}
                     placeholder="short-name"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
+                    className="sk-input"
+                    style={{ width: '100%' }}
                   />
                   <textarea
                     value={featureForm.problemStatement}
                     onChange={(event) => setFeatureForm((current) => ({ ...current, problemStatement: event.target.value }))}
                     placeholder="Problem statement"
                     rows={4}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
+                    className="sk-input sk-textarea"
+                    style={{ width: '100%', resize: 'vertical' }}
                   />
-                  <button type="submit" className="w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white">
+                  <button type="submit" className={`sk-btn ${(selectedProjectId && !features.length) ? 'accent' : 'solid'}`}
+                    style={{ justifyContent: 'center', width: '100%' }}>
                     Create Feature
                   </button>
                 </div>
               </form>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm font-semibold text-slate-900">Sandbox Panel</div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusTone(sandbox?.status ?? "not started")}`}>
+              {/* Sandbox Panel */}
+              <div className="card"
+                style={sandbox ? { borderWidth: 2, borderColor: 'var(--accent)' } : {}}>
+                <div className="row between">
+                  <div className="h-sm">Sandbox</div>
+                  <span className={`sk-pill ${statusTone(sandbox?.status ?? "not started")}`}
+                    style={{ borderColor: 'currentColor' }}>
                     {sandbox?.status ?? "not created"}
                   </span>
                 </div>
-                <div className="mt-4 space-y-2 text-sm text-slate-600">
-                  <div>Runtime: {sandbox?.provider ?? "Docker"}</div>
-                  <div>Branch: {sandbox?.branch ?? currentBranch}</div>
-                  <div>
-                    Resource usage:{" "}
+                <div style={{ fontSize: 11, color: 'var(--ink-2)', marginTop: 6, lineHeight: 1.6 }}>
+                  Runtime: {sandbox?.provider ?? "Docker"}<br />
+                  Branch: {sandbox?.branch ?? currentBranch}<br />
+                  <span className="hl">
                     {sandbox
                       ? `${sandbox.resourceUsage.cpuPercent}% CPU · ${sandbox.resourceUsage.memoryMb} MB RAM · ${sandbox.resourceUsage.diskMb} MB disk`
-                      : "n/a"}
-                  </div>
-                  <div>Artifacts: {selectedFeature?.artifacts.length ?? 0}</div>
-                  <div>Jobs: {sandbox?.jobs.length ?? 0}</div>
-                  <div>Evidence files: {sandbox?.evidence.length ?? 0}</div>
+                      : "Resource usage: n/a"}
+                  </span>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="row wrap" style={{ gap: 4, marginTop: 8 }}>
                   <button
                     type="button"
                     onClick={handleCreateSandbox}
                     disabled={!selectedFeature || isLoadingSandbox}
-                    className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-medium text-white disabled:cursor-not-allowed disabled:bg-slate-400"
+                    className="sk-btn solid"
+                    style={{ fontSize: 11, padding: '3px 8px' }}
                   >
-                    Create Sandbox
+                    Create
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSandboxAction("start")}
                     disabled={!sandbox || isLoadingSandbox}
-                    className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="sk-btn"
+                    style={{ fontSize: 11, padding: '3px 8px' }}
                   >
                     Start
                   </button>
@@ -902,7 +941,8 @@ export default function Home() {
                     type="button"
                     onClick={() => handleSandboxAction("stop")}
                     disabled={!sandbox || isLoadingSandbox}
-                    className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="sk-btn"
+                    style={{ fontSize: 11, padding: '3px 8px' }}
                   >
                     Stop
                   </button>
@@ -910,7 +950,8 @@ export default function Home() {
                     type="button"
                     onClick={() => handleSandboxAction("rebuild")}
                     disabled={!sandbox || isLoadingSandbox}
-                    className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="sk-btn"
+                    style={{ fontSize: 11, padding: '3px 8px' }}
                   >
                     Rebuild
                   </button>
@@ -918,7 +959,8 @@ export default function Home() {
                     type="button"
                     onClick={handleRunTest}
                     disabled={!sandbox || isLoadingSandbox}
-                    className="rounded-xl border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="sk-btn"
+                    style={{ fontSize: 11, padding: '3px 8px', borderColor: 'var(--done)', color: 'var(--done)' }}
                   >
                     Run Tests
                   </button>
@@ -926,115 +968,147 @@ export default function Home() {
                     type="button"
                     onClick={handleDestroySandbox}
                     disabled={!sandbox || isLoadingSandbox}
-                    className="rounded-xl border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="sk-btn"
+                    style={{ fontSize: 11, padding: '3px 8px', borderColor: 'var(--blocked)', color: 'var(--blocked)' }}
                   >
                     Destroy
                   </button>
                 </div>
-                <form className="mt-4 flex gap-2" onSubmit={handleRunCommand}>
+                <form className="row" style={{ gap: 6, marginTop: 8 }} onSubmit={handleRunCommand}>
                   <input
                     value={sandboxCommand}
                     onChange={(event) => setSandboxCommand(event.target.value)}
                     placeholder="Run command"
-                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
+                    className="sk-input"
+                    style={{ flex: 1, fontSize: 11, padding: '4px 8px' }}
                   />
                   <button
                     type="submit"
                     disabled={!sandbox || isLoadingSandbox}
-                    className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-medium text-white disabled:cursor-not-allowed disabled:bg-slate-400"
+                    className="sk-btn solid"
+                    style={{ fontSize: 11, padding: '3px 10px' }}
                   >
                     Run
                   </button>
                 </form>
-                <div className="mt-4 space-y-3">
+
+                <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {/* Preview URLs */}
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Preview URLs</div>
-                    <div className="mt-2 space-y-1 text-sm text-slate-600">
+                    <div className="label-tiny">Preview URLs</div>
+                    <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 4 }}>
                       {sandbox?.previewUrls.length ? (
                         sandbox.previewUrls.map((preview) => (
-                          <a key={preview.url} href={preview.url} target="_blank" rel="noreferrer" className="block rounded-xl border border-slate-200 px-3 py-2 hover:border-slate-400">
-                            <div className="font-medium text-slate-900">{preview.name}</div>
-                            <div className="text-xs text-slate-500">{preview.url}</div>
+                          <a key={preview.url} href={preview.url} target="_blank" rel="noreferrer"
+                            className="card" style={{ padding: '6px 10px', display: 'block', textDecoration: 'none', fontSize: 12 }}>
+                            <div style={{ fontWeight: 600, color: 'var(--ink)' }}>{preview.name}</div>
+                            <div style={{ fontSize: 10, color: 'var(--ink-4)' }}>{preview.url}</div>
                           </a>
                         ))
                       ) : (
-                        <div className="rounded-xl border border-dashed border-slate-300 p-4 text-slate-500">No preview URLs yet.</div>
+                        <div className="card dashed" style={{ padding: 8, fontSize: 11, textAlign: 'center' }}>
+                          <span className="muted">No preview URLs yet.</span>
+                        </div>
                       )}
                     </div>
                   </div>
+
+                  {/* Logs */}
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Logs</div>
-                    <div className="mt-2 max-h-40 space-y-2 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                    <div className="label-tiny">Logs</div>
+                    <div className="card paper" style={{ padding: 6, fontSize: 10, fontFamily: 'var(--mono)', color: 'var(--ink-2)', marginTop: 4, maxHeight: 120, overflow: 'auto' }}>
                       {sandboxLogs.length > 0 ? (
                         sandboxLogs.map((log, index) => (
-                          <div key={`${log.timestamp}-${index}`} className="flex gap-2">
-                            <span className="shrink-0 font-medium text-slate-500">{log.stream}</span>
-                            <span className="min-w-0 flex-1">{log.message}</span>
+                          <div key={`${log.timestamp}-${index}`} style={{ display: 'flex', gap: 6 }}>
+                            <span style={{ fontWeight: 500, color: 'var(--ink-3)', flexShrink: 0 }}>{log.stream}</span>
+                            <span>{log.message}</span>
                           </div>
                         ))
                       ) : (
-                        <div className="text-slate-500">No sandbox logs yet.</div>
+                        <div className="muted">No sandbox logs yet.</div>
                       )}
                     </div>
                   </div>
+
+                  {/* Evidence */}
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Evidence</div>
-                    <div className="mt-2 space-y-2 text-xs text-slate-600">
+                    <div className="label-tiny">Evidence</div>
+                    <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 4 }}>
                       {sandbox?.evidence.length ? (
                         sandbox.evidence.map((file) => (
-                          <div key={`${file.path}-${file.createdAt}`} className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-                            <div className="font-medium text-slate-900">{file.path}</div>
-                            <div className="mt-1 whitespace-pre-wrap text-[11px] text-slate-500">{file.content}</div>
+                          <div key={`${file.path}-${file.createdAt}`} className="card" style={{ padding: '8px 10px' }}>
+                            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink)' }}>{file.path}</div>
+                            <div style={{ marginTop: 2, whiteSpace: 'pre-wrap', fontSize: 11, color: 'var(--ink-3)' }}>{file.content}</div>
                           </div>
                         ))
                       ) : (
-                        <div className="rounded-xl border border-dashed border-slate-300 p-4 text-slate-500">No evidence files yet.</div>
+                        <div className="card dashed" style={{ padding: 8, fontSize: 11, textAlign: 'center' }}>
+                          <span className="muted">No evidence files yet.</span>
+                        </div>
                       )}
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="text-sm font-semibold text-slate-900">Feature List</div>
-                <div className="mt-3 space-y-2">
+              {/* Feature List */}
+              <div className="card">
+                <div className="h-sm">Feature List</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
                   {features.map((feature) => (
                     <button
                       key={feature.id}
                       type="button"
                       onClick={() => setSelectedFeatureId(feature.id)}
-                      className={`block w-full rounded-xl border px-4 py-3 text-left text-sm transition ${selectedFeatureId === feature.id ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white hover:border-slate-400"}`}
+                      className="card"
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        border: 'none',
+                        padding: '8px 10px',
+                        background: selectedFeatureId === feature.id ? 'var(--ink)' : 'var(--surface)',
+                        color: selectedFeatureId === feature.id ? 'var(--paper)' : 'var(--ink)',
+                        borderRadius: 8,
+                        fontFamily: 'inherit',
+                        fontSize: 12,
+                      }}
                     >
-                      <div className="font-medium">{feature.title}</div>
-                      <div className="mt-1 text-xs opacity-80">{feature.branch}</div>
+                      <div style={{ fontWeight: 700 }}>{feature.title}</div>
+                      <div style={{ fontSize: 11, opacity: 0.75, marginTop: 1 }}>{feature.branch}</div>
                     </button>
                   ))}
                   {features.length === 0 && !isLoadingWorkspace ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">No features yet.</div>
+                    <div className="card dashed" style={{ padding: 10, fontSize: 12, textAlign: 'center' }}>
+                      <span className="muted">No features yet.</span>
+                    </div>
                   ) : null}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="text-sm font-semibold text-slate-900">Repository Sync</div>
-                <div className="mt-3 space-y-2 text-sm text-slate-600">
+              {/* Repository Sync */}
+              <div className="card">
+                <div className="h-sm">Repository Sync</div>
+                <div style={{ marginTop: 6, fontSize: 12, color: 'var(--ink-2)', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <div>Status: {repositoryState?.status ?? "unknown"}</div>
                   <div>Base branch: {repositoryState?.baseBranch ?? selectedProject?.defaultBranch ?? "main"}</div>
                   <div>Changed files: {repositoryState?.changedFiles ?? 0}</div>
                   <div>Dirty reason: {repositoryState?.dirtyReason ?? "clean"}</div>
                 </div>
-                <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-                  <div className="font-semibold text-slate-900">Diff summary</div>
-                  <div className="mt-1">{diffSummary?.summary ?? "No diff summary available."}</div>
-                  <div className="mt-2 text-slate-500">
-                    {diffSummary ? `${diffSummary.addedFiles} added · ${diffSummary.modifiedFiles} modified · ${diffSummary.deletedFiles} deleted` : "Create a feature workspace to see branch changes."}
+                <div className="card paper" style={{ marginTop: 8, padding: 10, fontSize: 11, color: 'var(--ink-2)' }}>
+                  <div style={{ fontWeight: 600, color: 'var(--ink)' }}>Diff summary</div>
+                  <div style={{ marginTop: 2 }}>{diffSummary?.summary ?? "No diff summary available."}</div>
+                  <div className="muted" style={{ marginTop: 4, fontSize: 10 }}>
+                    {diffSummary
+                      ? `${diffSummary.addedFiles} added · ${diffSummary.modifiedFiles} modified · ${diffSummary.deletedFiles} deleted`
+                      : "Create a feature workspace to see branch changes."}
                   </div>
                 </div>
               </div>
             </aside>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
   );
 }
